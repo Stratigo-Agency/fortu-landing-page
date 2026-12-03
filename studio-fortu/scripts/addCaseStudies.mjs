@@ -56,7 +56,8 @@ try {
       const asset = await client.assets.upload('image', fs.createReadStream(out), {filename: `${c.slug}-${i + 1}.jpg`})
       refs.push(asset._id)
     }
-    const doc = buildCaseStudyDoc(c, refs[0], refs.slice(1))
+    // The gallery starts with the hero too: the case-study page takes its header photo from gallery[0].
+    const doc = buildCaseStudyDoc(c, refs[0], refs)
     await client.createOrReplace(doc)
     console.log(`  wrote ${doc._id}`)
   }
