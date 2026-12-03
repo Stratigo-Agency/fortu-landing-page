@@ -23,7 +23,7 @@
       </span>
 
       <!-- Logo tile (no photo yet) -->
-      <div v-else class="absolute inset-0 flex items-center justify-center bg-white p-8">
+      <div v-if="!cover" class="absolute inset-0 flex items-center justify-center bg-white p-8">
         <span v-if="study.industry" class="absolute left-5 top-5 text-xs uppercase tracking-[0.16em] text-fortu-dark/70">
           {{ study.industry }}
         </span>
