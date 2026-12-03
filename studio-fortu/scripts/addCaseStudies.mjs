@@ -15,7 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {getCliClient} from 'sanity/cli'
 import {CLIENTS} from '../../scripts/case-studies/clients.mjs'
-import {sortPhotos} from '../../scripts/case-studies/photos.mjs'
+import {heroFirst, sortPhotos} from '../../scripts/case-studies/photos.mjs'
 import {buildCaseStudyDoc} from '../../scripts/case-studies/buildDoc.mjs'
 
 const args = process.argv.slice(2)
@@ -43,9 +43,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'case-studies-'))
 try {
   for (const c of CLIENTS) {
     const dir = path.join(photosDir, c.folder)
-    const photos = sortPhotos(fs.readdirSync(dir))
+    // The hero (installed product, not technicians) goes first: it is the cover and the header photo.
+    const photos = heroFirst(sortPhotos(fs.readdirSync(dir)), c.hero)
     if (!photos.length) throw new Error(`No photos in ${dir}`)
-    console.log(`${c.name}: ${photos.length} photos`)
+    console.log(`${c.name}: ${photos.length} photos, cover ${photos[0]}`)
     if (dryRun) continue
 
     const refs = []
