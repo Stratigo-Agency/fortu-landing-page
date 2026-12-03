@@ -53,6 +53,11 @@ const items: ClientLogoItem[] = [
   dark("Hariom's", 'hariom-s'),
   dark('7.AM | 7.PM', '7am-7pm'),
   dark('Sumak', 'sumak'),
+  light('Apotek Roxy', 'apotek-roxy'),
+  light('Cahaya Kalimas Utama', 'cahaya-kalimas-utama'),
+  light('Sentra Karya Mandiri', 'sentra-karya-mandiri'),
+  light('Salomo Musik', 'salomo-musik'),
+  light('RS Adam Malik', 'rumah-sakit-adam-malik'),
 ]
 
 // Equal visual weight: a logo's height follows its aspect ratio, so wide wordmarks
