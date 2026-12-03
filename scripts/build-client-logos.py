@@ -37,7 +37,7 @@ BRAND_DARK = (16, 16, 24)
 WHITE_TO_GRAY = {"dunex"}
 # Transparent originals that are entirely white/gold (made for dark backgrounds):
 # recoloured to the brand dark, like the dark tiles above.
-LIGHT_ORIGINALS = {"the-westin-jakarta", "trinland", "hariom-s", "7am-7pm", "sumak"}
+LIGHT_ORIGINALS = {"the-westin-jakarta", "trinland", "hariom-s", "7am-7pm", "sumak", "apotek-roxy"}
 # Opaque originals whose background box is part of the logo: kept as they are.
 KEEP_BOX = {"whsmith"}
 
@@ -114,8 +114,10 @@ def trim(img, pad):
 def main():
     os.makedirs(OUT, exist_ok=True)
     sizes = {}
-    for path in sorted(glob.glob(os.path.join(SOURCES, "*.webp"))):
-        slug = os.path.splitext(os.path.basename(path))[0]
+    slugs = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SOURCES, "*.webp"))}
+    slugs |= {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(ORIGINALS, "*.png"))}
+    for slug in sorted(slugs):
+        path = os.path.join(SOURCES, slug + ".webp")
         orig = os.path.join(ORIGINALS, slug + ".png")
         if os.path.exists(orig):
             full = from_original(Image.open(orig).convert("RGBA"), slug)
