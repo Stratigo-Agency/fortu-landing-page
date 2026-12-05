@@ -202,6 +202,7 @@ import {
   rememberContact,
   savedContact,
   submitLead,
+  fallbackHref,
   validateLeadForm,
 } from '@/utils/leadForm'
 
@@ -247,7 +248,7 @@ async function submit() {
 
   submitting.value = true
   const body = leadRequest(state.href, values, submissionId, window.location.href)
-  const result = await submitLead(state.href, body)
+  const result = await submitLead(fallbackHref(state.href, values.lokasi), body)
 
   if (!result.ok && result.phoneRejected) {
     submitting.value = false
@@ -263,6 +264,7 @@ async function submit() {
     button_location: state.source,
     page_path: route.path,
     whatsapp_line: line,
+    lokasi: values.lokasi || 'none',
     ...(state.productName ? { product_name: state.productName } : {}),
   }
   trackEvent('go_to_whatsapp', { ...common, whatsapp_number: `team:${line}`, link_type: 'crm_lead_form' })
@@ -273,6 +275,7 @@ async function submit() {
     page_path: route.path,
     whatsapp_line: line,
     lead_recorded: result.ok ? 'yes' : 'no',
+    lokasi: values.lokasi || 'none',
     ...(values.interest ? { product_interest: values.interest } : {}),
     ...(state.productName ? { product_name: state.productName } : {}),
   })
