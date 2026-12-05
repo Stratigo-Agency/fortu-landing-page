@@ -30,6 +30,7 @@ export interface SalesTeam {
 export const SALES_TEAMS: SalesTeam[] = [
   { id: 'jakarta', title: 'Sales Jakarta', city: 'Jakarta', lines: ['Jakarta-1', 'Jakarta-2', 'Jakarta-3', 'Jakarta-4'] },
   { id: 'medan', title: 'Sales Medan', city: 'Medan', lines: ['Medan-5'] },
+  { id: 'bali', title: 'Sales Bali', city: 'Bali', lines: ['Pandilo'] },
 ]
 
 /**

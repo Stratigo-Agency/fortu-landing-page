@@ -121,7 +121,7 @@ import { getOffices, isListable, officeLabel, safeUrl } from '@/utils/offices'
 usePageSeo('hubungi', {
   title: 'Hubungi Fortu Digital | Chat Sales via WhatsApp',
   description:
-    'Chat langsung dengan tim sales Fortu Digital di Jakarta atau Medan lewat WhatsApp, lihat katalog, toko online, dan alamat kantor kami.',
+    'Chat langsung dengan tim sales Fortu Digital di Jakarta, Medan, atau Bali lewat WhatsApp, lihat katalog, toko online, dan alamat kantor kami.',
 })
 
 const { trackEvent } = useAnalytics()
