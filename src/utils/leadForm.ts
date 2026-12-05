@@ -97,6 +97,18 @@ export function leadRequest(href: string, v: LeadFormValues, submissionId: strin
   }
 }
 
+/** The chat link to fall back to when the CRM does not answer: a Bali visitor still gets the Bali lines. */
+export function fallbackHref(href: string, lokasi: Lokasi | ''): string {
+  if (lokasi !== 'bali') return href
+  try {
+    const url = new URL(href)
+    url.searchParams.set('line', 'Pandilo,Kantor-Bali')
+    return url.toString()
+  } catch {
+    return href
+  }
+}
+
 export type LeadResult = { ok: true; url: string } | { ok: false; phoneRejected: boolean; fallbackUrl: string }
 
 /**

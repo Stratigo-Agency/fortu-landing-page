@@ -5,6 +5,7 @@ import { memoryStorage } from '@/test/memoryStorage'
 import {
   LEAD_ENDPOINT,
   type LeadFormValues,
+  fallbackHref,
   forgetContact,
   isIndonesianMobile,
   leadRequest,
@@ -169,5 +170,21 @@ describe('the chat step after the form', () => {
     expect(isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) Mobile/23G71 Instagram 456.0.0.36.62')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 10) [FB_IAB/FB4A;FBAV/450.0]')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17 Mobile Safari/604.1')).toBe(false)
+  })
+})
+
+describe('the chat link when the CRM does not answer', () => {
+  const href = 'https://crm.example/go/wa?line=Jakarta-1%2CJakarta-2&text=Halo&utm_source=ig'
+
+  it('sends a Bali visitor to the Bali lines and keeps the rest of the link', () => {
+    const url = new URL(fallbackHref(href, 'bali'))
+    expect(url.searchParams.get('line')).toBe('Pandilo,Kantor-Bali')
+    expect(url.searchParams.get('text')).toBe('Halo')
+    expect(url.searchParams.get('utm_source')).toBe('ig')
+  })
+
+  it('leaves the link alone for another place or no answer', () => {
+    expect(fallbackHref(href, 'lain')).toBe(href)
+    expect(fallbackHref(href, '')).toBe(href)
   })
 })
