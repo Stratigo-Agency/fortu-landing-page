@@ -106,6 +106,22 @@
               <p v-if="errors.phone" id="lead-phone-error" class="mt-1 text-sm text-red-700">{{ errors.phone }}</p>
             </div>
 
+            <fieldset
+              ref="lokasiEl"
+              tabindex="-1"
+              :aria-invalid="!!errors.lokasi"
+              :aria-describedby="errors.lokasi ? 'lead-lokasi-error' : undefined"
+            >
+              <legend class="block text-sm font-medium text-fortu-dark">Lokasi</legend>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <label v-for="opt in LOKASI" :key="opt.value" class="lead-chip" :class="{ 'lead-chip-on': values.lokasi === opt.value }">
+                  <input v-model="values.lokasi" type="radio" name="lead-lokasi" :value="opt.value" class="sr-only" />
+                  {{ opt.label }}
+                </label>
+              </div>
+              <p v-if="errors.lokasi" id="lead-lokasi-error" class="mt-1 text-sm text-red-700">{{ errors.lokasi }}</p>
+            </fieldset>
+
             <div>
               <label for="lead-company" class="block text-sm font-medium text-fortu-dark">
                 Instansi / perusahaan <span class="font-normal text-fortu-medium">(opsional)</span>
@@ -174,6 +190,7 @@ import { useLeadForm } from '@/composables/useLeadForm'
 import { useAnalytics } from '@/composables/useAnalytics'
 import {
   INTERESTS,
+  LOKASI,
   chatMessage,
   chatNumber,
   isInAppBrowser,
@@ -195,7 +212,8 @@ const { trackEvent, trackPixel } = useAnalytics()
 const dialogEl = ref<HTMLElement | null>(null)
 const nameEl = ref<HTMLInputElement | null>(null)
 const phoneEl = ref<HTMLInputElement | null>(null)
-const values = reactive<LeadFormValues>({ name: '', phone: '', company: '', interest: '', website: '' })
+const lokasiEl = ref<HTMLFieldSetElement | null>(null)
+const values = reactive<LeadFormValues>({ name: '', phone: '', company: '', interest: '', lokasi: '', website: '' })
 const errors = ref<LeadFormErrors>({})
 const submitting = ref(false)
 const hadSaved = ref(false)
@@ -215,7 +233,7 @@ const close = () => {
 
 const clearSaved = () => {
   forgetContact()
-  Object.assign(values, { name: '', phone: '', company: '', interest: '' })
+  Object.assign(values, { name: '', phone: '', company: '', interest: '', lokasi: '' })
   hadSaved.value = false
   nameEl.value?.focus()
 }
@@ -225,6 +243,7 @@ async function submit() {
   errors.value = validateLeadForm(values)
   if (errors.value.name) return nameEl.value?.focus()
   if (errors.value.phone) return phoneEl.value?.focus()
+  if (errors.value.lokasi) return lokasiEl.value?.focus()
 
   submitting.value = true
   const body = leadRequest(state.href, values, submissionId, window.location.href)
@@ -311,7 +330,7 @@ watch(
     copied.value = false
     const saved = savedContact()
     hadSaved.value = !!(saved.name || saved.phone)
-    Object.assign(values, { name: '', phone: '', company: '', interest: '', website: '' }, saved)
+    Object.assign(values, { name: '', phone: '', company: '', interest: '', lokasi: '', website: '' }, saved)
     await nextTick()
     ;(values.name && values.phone ? dialogEl.value?.querySelector<HTMLElement>('button[type="submit"]') : nameEl.value)?.focus()
   },
@@ -320,6 +339,7 @@ watch(
 // a fixed field loses its red message as soon as it is changed
 watch(() => values.name, () => delete errors.value.name)
 watch(() => values.phone, () => delete errors.value.phone)
+watch(() => values.lokasi, () => delete errors.value.lokasi)
 
 watch(() => route.fullPath, () => closeLeadForm())
 
