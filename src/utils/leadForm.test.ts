@@ -5,6 +5,7 @@ import { memoryStorage } from '@/test/memoryStorage'
 import {
   LEAD_ENDPOINT,
   type LeadFormValues,
+  fallbackHref,
   forgetContact,
   isIndonesianMobile,
   leadRequest,
@@ -23,6 +24,7 @@ const form = (v: Partial<LeadFormValues> = {}): LeadFormValues => ({
   phone: '0812-3456-7890',
   company: 'SMA Negeri 1',
   interest: 'IFP',
+  lokasi: 'lain',
   website: '',
   ...v,
 })
@@ -38,6 +40,11 @@ describe('validateLeadForm', () => {
     expect(validateLeadForm(form({ name: ' ' })).name).toBeTruthy()
     expect(validateLeadForm(form({ phone: '' })).phone).toBe('Isi nomor WhatsApp Anda.')
     expect(validateLeadForm(form({ phone: '12345' })).phone).toContain('belum benar')
+  })
+
+  it('needs the visitor to say where they are', () => {
+    expect(validateLeadForm(form({ lokasi: '' })).lokasi).toBe('Pilih lokasi Anda.')
+    expect(validateLeadForm(form({ lokasi: 'bali' })).lokasi).toBeUndefined()
   })
 
   it('accepts the usual ways people write a number, like the CRM does', () => {
@@ -79,6 +86,7 @@ describe('leadRequest', () => {
       phone: '0812-3456-7890',
       company: undefined,
       product_interest: 'IFP',
+      city: 'Lainnya',
       line: 'Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4',
       text: 'Halo Fortu, saya Budi Santoso. Mau tanya tentang IFP 65.',
       page_url: 'https://fortu.co.id/products/ifp-65',
@@ -87,6 +95,13 @@ describe('leadRequest', () => {
       gclid: 'G_y',
       website: undefined,
     })
+  })
+
+  it('sends Bali for Bali & Lombok and keeps the clicked line, so the CRM picks the Bali sales', () => {
+    const href = buildSalesWhatsAppUrl(SALES_TEAMS[0], { location: 'contact' })
+    const body = leadRequest(href, form({ lokasi: 'bali' }), 'id-2', 'https://fortu.co.id/')
+    expect(body.city).toBe('Bali')
+    expect(body.line).toBe('Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4')
   })
 })
 
@@ -128,7 +143,7 @@ describe('saved contact', () => {
   it('remembers the answers in this browser, and forgets them on request', () => {
     expect(savedContact()).toEqual({})
     rememberContact(form({ name: ' Budi ', website: 'bot' }))
-    expect(savedContact()).toEqual({ name: 'Budi', phone: '0812-3456-7890', company: 'SMA Negeri 1', interest: 'IFP' })
+    expect(savedContact()).toEqual({ name: 'Budi', phone: '0812-3456-7890', company: 'SMA Negeri 1', interest: 'IFP', lokasi: 'lain' })
     forgetContact()
     expect(savedContact()).toEqual({})
   })
@@ -136,8 +151,8 @@ describe('saved contact', () => {
   it('ignores a damaged saved value', () => {
     localStorage.setItem('fortu_lead_contact', '{not json')
     expect(savedContact()).toEqual({})
-    localStorage.setItem('fortu_lead_contact', JSON.stringify({ name: 1, interest: 'TV' }))
-    expect(savedContact()).toEqual({ name: '', phone: '', company: '', interest: '' })
+    localStorage.setItem('fortu_lead_contact', JSON.stringify({ name: 1, interest: 'TV', lokasi: 'Medan' }))
+    expect(savedContact()).toEqual({ name: '', phone: '', company: '', interest: '', lokasi: '' })
   })
 })
 
@@ -155,5 +170,21 @@ describe('the chat step after the form', () => {
     expect(isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) Mobile/23G71 Instagram 456.0.0.36.62')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 10) [FB_IAB/FB4A;FBAV/450.0]')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17 Mobile Safari/604.1')).toBe(false)
+  })
+})
+
+describe('the chat link when the CRM does not answer', () => {
+  const href = 'https://crm.example/go/wa?line=Jakarta-1%2CJakarta-2&text=Halo&utm_source=ig'
+
+  it('sends a Bali visitor to the Bali lines and keeps the rest of the link', () => {
+    const url = new URL(fallbackHref(href, 'bali'))
+    expect(url.searchParams.get('line')).toBe('Pandilo,Kantor-Bali')
+    expect(url.searchParams.get('text')).toBe('Halo')
+    expect(url.searchParams.get('utm_source')).toBe('ig')
+  })
+
+  it('leaves the link alone for another place or no answer', () => {
+    expect(fallbackHref(href, 'lain')).toBe(href)
+    expect(fallbackHref(href, '')).toBe(href)
   })
 })
