@@ -38,6 +38,13 @@ describe('resolveCrmUrl', () => {
 })
 
 describe('buildSalesWhatsAppUrl', () => {
+  it('sends Sales Bali to the CRM line Pandilo, and Jakarta stays the first team', () => {
+    const bali = SALES_TEAMS.find((team) => team.id === 'bali')
+    expect(SALES_TEAMS[0].id).toBe('jakarta')
+    expect(bali?.lines).toEqual(['Pandilo'])
+    expect(params(buildSalesWhatsAppUrl(bali!, { location: 'hubungi_bali' })).line).toBe('Pandilo')
+  })
+
   it('links to the CRM /go/wa with the whole team and website utm tags', () => {
     const href = buildSalesWhatsAppUrl(jakarta, { location: 'hubungi_jakarta' })
     expect(href.startsWith(`${CRM_URL}/go/wa?`)).toBe(true)
