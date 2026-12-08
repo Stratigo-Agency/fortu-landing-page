@@ -19,13 +19,20 @@ describe('regionJsonLd', () => {
     })
   })
 
-  it('puts the office address and the page URL on the LocalBusiness', () => {
-    const lb = regionJsonLd(BALI_PAGES[3], office).find((b) => b['@type'] === 'LocalBusiness') as any
+  it.each(BALI_PAGES)('$path describes the same Denpasar office node', (page) => {
+    const lb = regionJsonLd(page, office).find((b) => b['@type'] === 'LocalBusiness') as any
     expect(lb).toMatchObject({
+      '@id': 'https://fortu.co.id/bali#office',
       name: 'Fortu Digital Teknologi (Bali Office)',
-      url: 'https://fortu.co.id/bali/videotron',
+      url: 'https://fortu.co.id/bali',
       address: { streetAddress: 'Jl. Diponegoro No.204, Denpasar', addressLocality: 'Denpasar', addressRegion: 'Bali', addressCountry: 'ID' },
     })
+  })
+
+  it('does not place an office outside Bali in Denpasar', () => {
+    const other = { ...office, city: 'Jakarta', address: 'Jl. Contoh No.1' } as Office
+    const lb = regionJsonLd(BALI_PAGES[0], other).find((b) => b['@type'] === 'LocalBusiness') as any
+    expect(lb.address).toEqual({ '@type': 'PostalAddress', streetAddress: 'Jl. Contoh No.1', addressCountry: 'ID' })
   })
 
   it('leaves out the LocalBusiness without an office, and the parent page has two breadcrumbs', () => {

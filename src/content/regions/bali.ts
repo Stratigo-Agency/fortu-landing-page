@@ -70,7 +70,7 @@ export const BALI_PAGES: RegionPage[] = [
     productSlugs: [...SMARTBOARD_SLUGS, ...SIGNAGE_SLUGS, ...VIDEOTRON_SLUGS],
     sectors: [
       {
-        title: 'Hotel dan vila di Bali',
+        title: 'Hotel dan vila',
         body: 'Hotel biasanya memasang digital signage di lobi untuk menyambut tamu dan memberi info fasilitas. Untuk ballroom atau acara di area terbuka, videotron lebih cocok karena layarnya jauh lebih besar.',
       },
       {
@@ -121,20 +121,16 @@ export const BALI_PAGES: RegionPage[] = [
     productSlugs: SMARTBOARD_SLUGS,
     sectors: [
       {
-        title: 'Smartboard untuk sekolah di Bali',
-        body: 'Guru bisa menulis langsung di atas materi, lalu menyimpan coretannya untuk dibagikan ke siswa. Siswa juga bisa maju dan mengerjakan soal di layar.',
+        title: 'Sekolah',
+        body: 'Guru bisa menulis langsung di atas materi pelajaran yang tampil di layar. Siswa juga bisa maju dan mengerjakan soal di layar yang sama.',
       },
       {
-        title: 'Ruang rapat kantor pemerintah',
-        body: 'Bahan rapat dibuka dari laptop atau flashdisk, lalu ditandai bersama di layar. Untuk rapat dengan peserta dari kota lain, smartboard bisa dipakai bersama aplikasi video conference.',
+        title: 'Kantor pemerintah',
+        body: 'Di ruang rapat dinas, bahan rapat tampil di layar besar dan peserta bisa menandai poin yang sedang dibahas langsung di layar.',
       },
       {
-        title: 'Ruang meeting hotel',
-        body: 'Hotel yang menyewakan ruang meeting bisa memasang smartboard sebagai pengganti proyektor dan papan tulis untuk tamu korporat.',
-      },
-      {
-        title: 'Rumah sakit',
-        body: 'Di ruang diskusi dan ruang pelatihan staf, smartboard dipakai untuk membahas materi pelatihan atau jadwal kerja dengan tampilan yang bisa diubah saat itu juga.',
+        title: 'Hotel dan vila',
+        body: 'Hotel yang menyewakan ruang meeting bisa menyediakan smartboard untuk tamu korporat, sebagai pengganti proyektor dan papan tulis.',
       },
     ],
     steps: STEPS,
@@ -148,13 +144,13 @@ export const BALI_PAGES: RegionPage[] = [
         a: 'Smartboard tidak butuh layar proyeksi atau ruangan yang digelapkan, karena gambarnya keluar dari panel itu sendiri. Layarnya juga bisa disentuh dan ditulisi langsung.',
       },
       {
-        q: 'Apakah tim smartboard Bali melayani sekolah di Lombok dan NTT?',
-        a: 'Ya. Tim Fortu di Denpasar melayani sekolah dan kantor di Bali, NTB termasuk Lombok, dan NTT. Pengiriman ke lokasi Anda diatur bersama tim.',
+        q: 'Apakah tim Fortu di Denpasar melayani sekolah di Lombok dan NTT?',
+        a: 'Ya. Tim Fortu di Denpasar melayani sekolah di Bali, NTB termasuk Lombok, dan NTT. Pengiriman ke sekolah Anda diatur bersama tim.',
       },
       HEAD_OFFICE_FAQ,
       {
-        q: 'Di mana saya bisa melihat ukuran dan spesifikasi smartboard?',
-        a: 'Pilihan ukuran dan spesifikasi lengkap ada di halaman produk Interactive Flat Panel. Tim Fortu Bali juga bisa membantu memilih ukuran sesuai luas ruangan.',
+        q: 'Ukuran smartboard berapa yang cocok untuk ruang kelas?',
+        a: 'Ukurannya tergantung luas ruangan dan jarak dari layar ke bangku paling belakang. Kirim ukuran ruang kelas ke tim Fortu di Denpasar lewat WhatsApp, lalu tim membantu memilih dari ukuran yang tersedia.',
       },
     ],
   },
@@ -176,7 +172,7 @@ export const BALI_PAGES: RegionPage[] = [
         body: 'Layar di lobi bisa menampilkan sambutan untuk tamu dan info fasilitas seperti spa atau restoran hotel. Isinya bisa diganti kapan saja tanpa mencetak ulang.',
       },
       {
-        title: 'Digital signage untuk restoran di Bali',
+        title: 'Restoran',
         body: 'Menu di layar mudah diubah saat harga atau pilihan menu berganti. Satu layar bisa menampilkan menu sarapan di pagi hari dan menu makan malam di sore hari.',
       },
       {
@@ -203,7 +199,7 @@ export const BALI_PAGES: RegionPage[] = [
         a: 'Model standing berdiri sendiri di lantai, cocok untuk lobi atau pintu masuk. Model wall-mount dipasang menempel di dinding, cocok untuk lorong atau area di atas meja layanan.',
       },
       {
-        q: 'Apakah ada digital signage Bali untuk area luar ruangan?',
+        q: 'Apakah ada digital signage untuk luar ruangan?',
         a: 'Ada. Digital Signage Outdoor dibuat untuk dipasang di luar ruangan, misalnya di depan toko atau di area parkir. Spesifikasinya ada di halaman produknya.',
       },
       {
@@ -227,19 +223,19 @@ export const BALI_PAGES: RegionPage[] = [
     productSlugs: VIDEOTRON_SLUGS,
     sectors: [
       {
-        title: 'Videotron untuk ballroom hotel di Bali',
+        title: 'Hotel dan vila',
         body: 'Videotron indoor dipakai sebagai latar panggung untuk pernikahan dan konferensi. Layarnya disusun dari modul, jadi ukurannya bisa disesuaikan dengan lebar panggung.',
       },
       {
-        title: 'Aula kantor pemerintah',
+        title: 'Kantor pemerintah',
         body: 'Di aula, videotron membuat materi acara resmi dan sosialisasi tetap terbaca jelas oleh peserta yang duduk di barisan belakang.',
       },
       {
-        title: 'Ritel dan papan iklan',
+        title: 'Ritel',
         body: 'Videotron outdoor dipasang di fasad gedung atau di tepi jalan sebagai papan iklan. Layar LED outdoor punya tingkat terang tinggi, jadi tetap terbaca di siang hari.',
       },
       {
-        title: 'Restoran dan beach club',
+        title: 'Restoran',
         body: 'Restoran dan beach club memakai videotron sebagai layar besar saat ada acara musik atau promo malam. Untuk area tanpa atap, yang dipilih adalah jenis outdoor karena dibuat untuk dipasang di luar ruangan.',
       },
     ],
@@ -258,8 +254,8 @@ export const BALI_PAGES: RegionPage[] = [
         a: 'GOB (glue on board) berarti permukaan modul LED dilapisi lapisan pelindung, sehingga lebih tahan terhadap benturan ringan dan debu. Jenis ini sering dipilih untuk area yang mudah tersentuh orang.',
       },
       {
-        q: 'Apakah tim videotron Bali melayani lokasi di Lombok dan NTT?',
-        a: 'Ya. Tim Fortu di Denpasar melayani Bali, NTB, dan NTT. Ceritakan lokasi dan ukuran yang Anda perlukan, lalu pengiriman dan pemasangannya diatur bersama tim.',
+        q: 'Bagaimana menentukan ukuran videotron?',
+        a: 'Ukuran layar mengikuti dinding atau panggung tempat videotron dipasang, dan jarak penonton ke layar ikut menentukan angka P yang cocok. Kirim foto dan ukuran lokasinya ke tim Fortu di Denpasar lewat WhatsApp.',
       },
       HEAD_OFFICE_FAQ,
     ],

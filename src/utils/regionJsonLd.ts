@@ -40,19 +40,22 @@ export function regionJsonLd(page: RegionPage, office: Office | undefined): Reco
 
   if (office) {
     const street = office.address?.replace(/\s+/g, ' ').trim()
+    // Denpasar/Bali only when Sanity says this is the Bali office; otherwise the street address stands alone
+    const inBali = office.city?.trim().toLowerCase() === 'bali'
     blocks.push({
       '@context': 'https://schema.org',
       '@type': 'LocalBusiness',
+      // one node for the Denpasar office, whichever of the four pages it appears on
+      '@id': `${SITE_URL}/bali#office`,
       name: office.name || `${SITE_NAME} Bali`,
-      url: abs(page.path),
+      url: abs(parent.path),
       telephone: BALI_PHONE,
       ...(street
         ? {
             address: {
               '@type': 'PostalAddress',
               streetAddress: street,
-              addressLocality: 'Denpasar',
-              addressRegion: 'Bali',
+              ...(inBali ? { addressLocality: 'Denpasar', addressRegion: 'Bali' } : {}),
               addressCountry: 'ID',
             },
           }
