@@ -99,7 +99,8 @@ describe('buildSalesWhatsAppUrl', () => {
 describe('office WhatsApp numbers', () => {
   it('maps an office city to its CRM line, case-insensitively', () => {
     expect(officeWhatsAppLine(' Jakarta ')).toBe('Kantor-Jakarta')
-    expect(officeWhatsAppLine('BALI')).toBe('Kantor-Bali')
+    // the Bali office number is the Bali sales' WhatsApp Business (Pandilo, +62 858-6702-6139)
+    expect(officeWhatsAppLine('BALI')).toBe('Pandilo')
     expect(officeWhatsAppLine('Surabaya')).toBeUndefined()
   })
 
