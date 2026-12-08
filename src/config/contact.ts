@@ -41,7 +41,8 @@ export const SALES_TEAMS: SalesTeam[] = [
  */
 export const OFFICE_WHATSAPP_LINES: Record<string, string> = {
   jakarta: 'Kantor-Jakarta',
-  bali: 'Kantor-Bali',
+  // the Bali office number is the Bali sales' WhatsApp Business (+62 858-6702-6139), CRM line Pandilo
+  bali: 'Pandilo',
 }
 
 export const officeWhatsAppLine = (city?: string): string | undefined =>

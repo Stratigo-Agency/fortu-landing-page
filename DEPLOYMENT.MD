@@ -131,7 +131,7 @@ Like every `VITE_*` variable it is inlined at build time: change it, then redepl
 
 The labels the site sends must exist as active lines in that CRM (Pengaturan → WhatsApp lines), or `/go/wa` answers
 404. They are listed in `src/config/contact.ts`: `SALES_TEAMS` (Jakarta-1 … Jakarta-4, Medan-5) and
-`OFFICE_WHATSAPP_LINES` (Kantor-Jakarta, Kantor-Bali: the office WhatsApp numbers shown on /kontak).
+`OFFICE_WHATSAPP_LINES` (Kantor-Jakarta, and Pandilo for the Bali office: the office WhatsApp numbers shown on /kontak).
 
 Lead form (MAR-232): a plain click on any of those links first opens a short form (name, WhatsApp number, optional
 organisation and need). It posts to `{CRM}/go/wa/lead`, which records the click, creates the lead and answers with the
