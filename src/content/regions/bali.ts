@@ -45,8 +45,8 @@ const STEPS: RegionPage['steps'] = [
     body: 'Tim menyiapkan penawaran berisi pilihan produk dan ukuran yang sesuai dengan kebutuhan Anda.',
   },
   {
-    title: 'Pengiriman dan pemasangan',
-    body: 'Jadwal pengiriman dan pemasangan diatur bersama tim, menyesuaikan lokasi Anda di Bali, NTB, atau NTT.',
+    title: 'Penawaran dan tindak lanjut',
+    body: 'Tim Fortu menjelaskan opsi pengiriman dan pemasangan sesuai lokasi Anda.',
   },
 ]
 
@@ -66,7 +66,7 @@ export const BALI_PAGES: RegionPage[] = [
     h1: 'Smartboard, Digital Signage, dan Videotron untuk Bali & Nusa Tenggara',
     lead:
       'Fortu menyediakan smartboard, digital signage, dan videotron untuk sekolah, hotel, kantor pemerintah, dan perusahaan di Bali, Lombok, dan NTT. Tim kami di Denpasar menjawab lewat WhatsApp dan menyiapkan penawaran.',
-    chatText: 'Halo Fortu, saya di Bali, mau tanya tentang layar digital.',
+    chatText: 'Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang layar digital.',
     productSlugs: [...SMARTBOARD_SLUGS, ...SIGNAGE_SLUGS, ...VIDEOTRON_SLUGS],
     sectors: [
       {
@@ -117,7 +117,7 @@ export const BALI_PAGES: RegionPage[] = [
     h1: 'Smartboard Interactive Flat Panel di Bali',
     lead:
       'Fortu menyediakan smartboard interactive flat panel untuk kelas dan ruang rapat di Bali, Lombok, dan NTT. Smartboard adalah layar sentuh besar yang bisa ditulisi dan dipakai untuk presentasi. Tim kami di Denpasar membantu memilih ukurannya.',
-    chatText: 'Halo Fortu, saya di Bali, mau tanya tentang smartboard.',
+    chatText: 'Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang smartboard.',
     productSlugs: SMARTBOARD_SLUGS,
     sectors: [
       {
@@ -145,7 +145,7 @@ export const BALI_PAGES: RegionPage[] = [
       },
       {
         q: 'Apakah tim Fortu di Denpasar melayani sekolah di Lombok dan NTT?',
-        a: 'Ya. Tim Fortu di Denpasar melayani sekolah di Bali, NTB termasuk Lombok, dan NTT. Pengiriman ke sekolah Anda diatur bersama tim.',
+        a: 'Tim Fortu di Denpasar melayani konsultasi untuk sekolah di Bali, NTB termasuk Lombok, dan NTT. Tim akan menjelaskan opsi pengiriman dan pemasangan sesuai lokasi sekolah Anda.',
       },
       HEAD_OFFICE_FAQ,
       {
@@ -164,7 +164,7 @@ export const BALI_PAGES: RegionPage[] = [
     h1: 'Digital Signage di Bali',
     lead:
       'Fortu menyediakan digital signage di Bali untuk menampilkan menu, promo, nomor antrean, atau penunjuk arah. Tim kami di Denpasar membantu memilih model standing, wall-mount, outdoor, atau mobile sesuai tempat pemasangannya.',
-    chatText: 'Halo Fortu, saya di Bali, mau tanya tentang digital signage.',
+    chatText: 'Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang digital signage.',
     productSlugs: SIGNAGE_SLUGS,
     sectors: [
       {
@@ -218,8 +218,8 @@ export const BALI_PAGES: RegionPage[] = [
       'Videotron LED indoor dan outdoor untuk ballroom, aula, panggung, dan papan iklan di Bali, Lombok, dan NTT. Konsultasi ukuran dengan tim Fortu di Denpasar.',
     h1: 'Videotron LED di Bali',
     lead:
-      'Fortu menyediakan videotron LED di Bali untuk lobi, panggung, aula, dan papan iklan luar ruangan, termasuk untuk lokasi di Lombok dan NTT. Tim kami di Denpasar membantu menentukan ukuran layar dan jenis modul yang cocok untuk lokasi Anda.',
-    chatText: 'Halo Fortu, saya di Bali, mau tanya tentang videotron.',
+      'Fortu menyediakan videotron LED di Bali untuk lobi, panggung, aula, dan papan iklan luar ruangan. Tim kami di Denpasar membantu menentukan ukuran layar dan jenis modul yang cocok untuk lokasi Anda.',
+    chatText: 'Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang videotron.',
     productSlugs: VIDEOTRON_SLUGS,
     sectors: [
       {

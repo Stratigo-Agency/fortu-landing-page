@@ -11,7 +11,7 @@ describe('BALI_PAGES', () => {
     expect(p.description.length).toBeLessThanOrEqual(160)
     expect(p.h1).toMatch(/Bali/)
     expect(p.faqs.length).toBeGreaterThanOrEqual(4)
-    expect(p.chatText).toMatch(/^Halo Fortu, saya di Bali, mau tanya tentang .+\.$/)
+    expect(p.chatText).toMatch(/^Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang .+\.$/)
   })
 
   it('repeats no title, h1, description or sector text across pages', () => {
@@ -41,7 +41,7 @@ describe('BALI_PAGES', () => {
       ['videotron-indoor', 'videotron-indoor-curve', 'videotron-indoor-gob', 'videotron-outdoor'], 'videotron'],
   ])('%s has the agreed h1, title, products and chat line', (key, h1, title, slugs, line) => {
     const p = BALI_PAGES.find((x) => x.key === key)!
-    expect(p).toMatchObject({ h1, title, productSlugs: slugs, chatText: `Halo Fortu, saya di Bali, mau tanya tentang ${line}.` })
+    expect(p).toMatchObject({ h1, title, productSlugs: slugs, chatText: `Halo Fortu, saya lihat halaman Fortu untuk Bali & Nusa Tenggara, mau tanya tentang ${line}.` })
   })
 
   it('names Jakarta in every sentence that mentions the head office', () => {

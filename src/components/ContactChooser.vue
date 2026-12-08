@@ -104,26 +104,26 @@ interface ChooserOption {
 const options = computed<ChooserOption[]>(() => {
   const sales = chooserSales(route.path)
   return [
-  {
-    choice: 'sales',
-    title: 'Hubungi Sales',
-    description: sales.description,
-    // Straight to WhatsApp through the CRM's tracked link (no Linktree), with the product in the first message
-    href: buildSalesWhatsAppUrl(sales.team, {
-      location: state.source,
-      productName: state.productName,
-      productSlug: state.campaign,
-    }),
-    internal: false,
-  },
-  {
-    choice: 'partnership',
-    title: 'Partnership & Kolaborasi',
-    description: 'Kerja sama bisnis, program kemitraan, dan kolaborasi proyek.',
-    // Our own /hubungi page (no Linktree): GA4 sees the visit, and the chat from there goes through the CRM
-    href: PARTNERSHIP_PATH,
-    internal: true,
-  },
+    {
+      choice: 'sales',
+      title: 'Hubungi Sales',
+      description: sales.description,
+      // Straight to WhatsApp through the CRM's tracked link (no Linktree), with the product in the first message
+      href: buildSalesWhatsAppUrl(sales.team, {
+        location: state.source,
+        productName: state.productName,
+        productSlug: state.campaign,
+      }),
+      internal: false,
+    },
+    {
+      choice: 'partnership',
+      title: 'Partnership & Kolaborasi',
+      description: 'Kerja sama bisnis, program kemitraan, dan kolaborasi proyek.',
+      // Our own /hubungi page (no Linktree): GA4 sees the visit, and the chat from there goes through the CRM
+      href: PARTNERSHIP_PATH,
+      internal: true,
+    },
   ]
 })
 

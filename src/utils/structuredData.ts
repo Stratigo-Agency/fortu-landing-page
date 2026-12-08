@@ -2,12 +2,15 @@ import { SITE_URL, SITE_NAME } from '@/config/seo'
 import type { SiteSettings, Product, BlogPost, FAQ, Office, CaseStudy } from '@/sanity/queries'
 import { getOffices } from '@/utils/offices'
 
-const ORG_ID = `${SITE_URL}/#organization`
+export const ORG_ID = `${SITE_URL}/#organization`
 
 const compact = <T extends Record<string, unknown>>(obj: T): T =>
   Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ''),
   ) as T
+
+/** The @id of the LocalBusiness node for an office, keyed by its city slug (e.g. 'bali'). */
+export const localBusinessId = (slug: string) => `${SITE_URL}/#localbusiness-${slug}`
 
 export const abs = (path: string) => `${SITE_URL}${path}`
 
@@ -71,7 +74,7 @@ function localBusiness(
   const hasGeo = typeof office.latitude === 'number' && typeof office.longitude === 'number'
   return compact({
     '@type': 'LocalBusiness',
-    '@id': `${SITE_URL}/#localbusiness-${slug}`,
+    '@id': localBusinessId(slug),
     name: office.name || s.companyName || SITE_NAME,
     url: SITE_URL + '/',
     image: shared.logo,

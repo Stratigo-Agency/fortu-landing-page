@@ -3,30 +3,35 @@ import type { Office } from '@/sanity/queries'
 import { BALI_PAGES } from '@/content/regions/bali'
 import { regionJsonLd } from './regionJsonLd'
 
-const office = { city: 'Bali', name: 'Fortu Digital Teknologi (Bali Office)', address: 'Jl. Diponegoro No.204, Denpasar' } as Office
+const office = { city: 'Bali', name: 'Fortu Digital Teknologi (Bali Office)', address: 'Jl. Diponegoro No.204, Denpasar', phone: '+62361000000' } as Office
 
 describe('regionJsonLd', () => {
-  it('builds breadcrumbs, FAQ and the Denpasar office under the Jakarta head office', () => {
+  it('builds breadcrumbs, FAQ and the Denpasar office referencing the parent organization', () => {
     const blocks = regionJsonLd(BALI_PAGES[1], office)
     const byType = (t: string) => blocks.find((b) => b['@type'] === t) as any
     expect(byType('BreadcrumbList').itemListElement.map((i: any) => i.item)).toEqual(
       ['https://fortu.co.id/', 'https://fortu.co.id/bali', 'https://fortu.co.id/bali/smartboard'])
     expect(byType('FAQPage').mainEntity).toHaveLength(BALI_PAGES[1].faqs.length)
     expect(byType('LocalBusiness')).toMatchObject({
-      telephone: '+6285867026139',
+      telephone: '+62361000000',
       areaServed: ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur'],
-      parentOrganization: { '@type': 'Organization', name: 'Fortu Digital Teknologi', address: { addressLocality: 'Jakarta' } },
+      parentOrganization: { '@id': 'https://fortu.co.id/#organization' },
     })
   })
 
-  it.each(BALI_PAGES)('$path describes the same Denpasar office node', (page) => {
+  it.each(BALI_PAGES)('$path reuses the Denpasar office @id from the organization graph', (page) => {
     const lb = regionJsonLd(page, office).find((b) => b['@type'] === 'LocalBusiness') as any
     expect(lb).toMatchObject({
-      '@id': 'https://fortu.co.id/bali#office',
+      '@id': 'https://fortu.co.id/#localbusiness-bali',
       name: 'Fortu Digital Teknologi (Bali Office)',
-      url: 'https://fortu.co.id/bali',
       address: { streetAddress: 'Jl. Diponegoro No.204, Denpasar', addressLocality: 'Denpasar', addressRegion: 'Bali', addressCountry: 'ID' },
     })
+  })
+
+  it('omits the telephone when the office has none', () => {
+    const { phone: _p, ...rest } = office as any
+    const lb = regionJsonLd(BALI_PAGES[0], rest as Office).find((b) => b['@type'] === 'LocalBusiness') as any
+    expect(lb.telephone).toBeUndefined()
   })
 
   it('does not place an office outside Bali in Denpasar', () => {
