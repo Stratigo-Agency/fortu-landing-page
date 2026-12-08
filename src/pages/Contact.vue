@@ -54,7 +54,7 @@
                   </div>
                   <div>
                     <p class="text-sm font-medium text-fortu-medium uppercase tracking-wider mb-1">
-                      {{ office.city ? `Kantor ${office.city}` : 'Address' }}
+                      {{ officeTitle(office) }}
                     </p>
                     <p v-if="office.name && office.address" class="text-fortu-dark font-medium">{{ office.name }}</p>
                     <p class="text-fortu-dark whitespace-pre-line">{{ office.address || officeLabel(office) }}</p>
@@ -290,7 +290,7 @@
 </template>
 
 <script setup lang="ts">
-import { getOffices, safeUrl, officeLabel, isListable } from '@/utils/offices'
+import { getOffices, safeUrl, officeLabel, isListable, officeTitle } from '@/utils/offices'
 import OfficeMap from '@/components/OfficeMap.vue'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { usePageSeo } from '@/composables/usePageSeo'

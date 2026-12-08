@@ -38,6 +38,14 @@ describe('resolveCrmUrl', () => {
 })
 
 describe('buildSalesWhatsAppUrl', () => {
+  it('words each team as head office, Medan office or Bali representative office', () => {
+    expect(SALES_TEAMS.map((t) => [t.id, t.note])).toEqual([
+      ['jakarta', 'kantor pusat Jakarta'],
+      ['medan', 'kantor Medan'],
+      ['bali', 'perwakilan Bali & Nusa Tenggara'],
+    ])
+  })
+
   it('sends Sales Bali to the CRM line Pandilo, and Jakarta stays the first team', () => {
     const bali = SALES_TEAMS.find((team) => team.id === 'bali')
     expect(SALES_TEAMS[0].id).toBe('jakarta')

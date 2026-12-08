@@ -24,7 +24,7 @@
           </span>
           <span class="flex-1 min-w-0">
             <span class="block text-lg font-medium">Chat {{ team.title }}</span>
-            <span class="block text-sm opacity-75">WhatsApp, kantor {{ team.city }}</span>
+            <span class="block text-sm opacity-75">WhatsApp, {{ team.note }}</span>
           </span>
         </a>
       </section>

@@ -22,15 +22,17 @@ export interface SalesTeam {
   id: string
   title: string
   city: string
+  /** How the team is described on the contact page: Jakarta is the head office, Bali a representative office. */
+  note: string
   /** WhatsApp line labels as registered in the CRM. The CRM picks one fairly (fewest recent chats) and keeps a
    *  returning visitor on the same line, so one customer never ends up with two sales. */
   lines: string[]
 }
 
 export const SALES_TEAMS: SalesTeam[] = [
-  { id: 'jakarta', title: 'Sales Jakarta', city: 'Jakarta', lines: ['Jakarta-1', 'Jakarta-2', 'Jakarta-3', 'Jakarta-4'] },
-  { id: 'medan', title: 'Sales Medan', city: 'Medan', lines: ['Medan-5'] },
-  { id: 'bali', title: 'Sales Bali', city: 'Bali', lines: ['Pandilo'] },
+  { id: 'jakarta', title: 'Sales Jakarta', city: 'Jakarta', note: 'kantor pusat Jakarta', lines: ['Jakarta-1', 'Jakarta-2', 'Jakarta-3', 'Jakarta-4'] },
+  { id: 'medan', title: 'Sales Medan', city: 'Medan', note: 'kantor Medan', lines: ['Medan-5'] },
+  { id: 'bali', title: 'Sales Bali', city: 'Bali', note: 'perwakilan Bali & Nusa Tenggara', lines: ['Pandilo'] },
 ]
 
 /**
