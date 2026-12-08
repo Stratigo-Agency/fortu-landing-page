@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { SALES_TEAMS, STAGING_CRM_URL, buildSalesWhatsAppUrl } from '@/config/contact'
+import { SALES_TEAMS, STAGING_CRM_URL, buildSalesWhatsAppUrl, isBaliContext } from '@/config/contact'
 import { rememberCampaign } from '@/utils/attribution'
 import { memoryStorage } from '@/test/memoryStorage'
 import {
   LEAD_ENDPOINT,
+  WILAYAH,
+  initialWilayah,
   type LeadFormValues,
   fallbackHref,
   forgetContact,
@@ -24,7 +26,7 @@ const form = (v: Partial<LeadFormValues> = {}): LeadFormValues => ({
   phone: '0812-3456-7890',
   company: 'SMA Negeri 1',
   interest: 'IFP',
-  lokasi: 'lain',
+  wilayah: 'jabodetabek',
   website: '',
   ...v,
 })
@@ -42,10 +44,18 @@ describe('validateLeadForm', () => {
     expect(validateLeadForm(form({ phone: '12345' })).phone).toContain('belum benar')
   })
 
-  it('needs the visitor to say where they are', () => {
-    expect(validateLeadForm(form({ lokasi: '' })).lokasi).toBe('Pilih lokasi Anda.')
-    expect(validateLeadForm(form({ lokasi: 'bali' })).lokasi).toBeUndefined()
-  })
+  it('needs a region', () =>
+    expect(validateLeadForm(form({ wilayah: '' })).wilayah).toBe('Pilih wilayah Anda.'))
+
+  it('offers six regions, Jabodetabek first', () =>
+    expect(WILAYAH.map((w) => w.label)).toEqual([
+      'Jabodetabek',
+      'Jawa',
+      'Sumatera',
+      'Bali & Nusa Tenggara',
+      'Kalimantan',
+      'Sulawesi & Indonesia Timur',
+    ]))
 
   it('accepts the usual ways people write a number, like the CRM does', () => {
     for (const p of ['0812-3456-7890', '+62 812 3456 7890', '6281234567890', '812 3456 7890', '+62 (0)812-3456-7890']) {
@@ -86,7 +96,7 @@ describe('leadRequest', () => {
       phone: '0812-3456-7890',
       company: undefined,
       product_interest: 'IFP',
-      city: 'Lainnya',
+      city: 'Jabodetabek',
       line: 'Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4',
       text: 'Halo Fortu, saya Budi Santoso. Mau tanya tentang IFP 65.',
       page_url: 'https://fortu.co.id/products/ifp-65',
@@ -97,11 +107,12 @@ describe('leadRequest', () => {
     })
   })
 
-  it('sends Bali for Bali & Lombok and keeps the clicked line, so the CRM picks the Bali sales', () => {
+  it('sends the chip label as city', () => {
     const href = buildSalesWhatsAppUrl(SALES_TEAMS[0], { location: 'contact' })
-    const body = leadRequest(href, form({ lokasi: 'bali' }), 'id-2', 'https://fortu.co.id/')
-    expect(body.city).toBe('Bali')
-    expect(body.line).toBe('Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4')
+    const bali = leadRequest(href, form({ wilayah: 'bali-nusra' }), 'id', 'https://fortu.co.id/')
+    expect(bali.city).toBe('Bali & Nusa Tenggara')
+    expect(bali.line).toBe('Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4')
+    expect(leadRequest(href, form({ wilayah: '' }), 'id', 'https://fortu.co.id/').city).toBeUndefined()
   })
 })
 
@@ -143,16 +154,23 @@ describe('saved contact', () => {
   it('remembers the answers in this browser, and forgets them on request', () => {
     expect(savedContact()).toEqual({})
     rememberContact(form({ name: ' Budi ', website: 'bot' }))
-    expect(savedContact()).toEqual({ name: 'Budi', phone: '0812-3456-7890', company: 'SMA Negeri 1', interest: 'IFP', lokasi: 'lain' })
+    expect(savedContact()).toEqual({ name: 'Budi', phone: '0812-3456-7890', company: 'SMA Negeri 1', interest: 'IFP', wilayah: 'jabodetabek' })
     forgetContact()
     expect(savedContact()).toEqual({})
+  })
+
+  it('remembers the region and drops a value it does not know', () => {
+    rememberContact(form({ wilayah: 'bali-nusra' }))
+    expect(savedContact().wilayah).toBe('bali-nusra')
+    localStorage.setItem('fortu_lead_contact', JSON.stringify({ name: 'Budi', phone: '0812', lokasi: 'bali', wilayah: 'mars' }))
+    expect(savedContact().wilayah).toBe('')
   })
 
   it('ignores a damaged saved value', () => {
     localStorage.setItem('fortu_lead_contact', '{not json')
     expect(savedContact()).toEqual({})
-    localStorage.setItem('fortu_lead_contact', JSON.stringify({ name: 1, interest: 'TV', lokasi: 'Medan' }))
-    expect(savedContact()).toEqual({ name: '', phone: '', company: '', interest: '', lokasi: '' })
+    localStorage.setItem('fortu_lead_contact', JSON.stringify({ name: 1, interest: 'TV', wilayah: 'Medan' }))
+    expect(savedContact()).toEqual({ name: '', phone: '', company: '', interest: '', wilayah: '' })
   })
 })
 
@@ -173,18 +191,36 @@ describe('the chat step after the form', () => {
   })
 })
 
-describe('the chat link when the CRM does not answer', () => {
-  const href = 'https://crm.example/go/wa?line=Jakarta-1%2CJakarta-2&text=Halo&utm_source=ig'
+describe('isBaliContext', () => {
+  it.each([['/bali'], ['/bali/videotron'], ['/bali/']])('%s is', (p) => expect(isBaliContext(p)).toBe(true))
+  it.each([['/'], ['/balikpapan'], ['/products/bali']])('%s is not', (p) => expect(isBaliContext(p)).toBe(false))
+  it.each(['bali-videotron', 'Search_Lombok', 'ntt_sekolah', 'promo nusra'])('campaign %s is', (c) =>
+    expect(isBaliContext('/', c)).toBe(true))
+  it.each(['balikpapan-promo', 'ifp-sekolah', ''])('campaign %s is not', (c) => expect(isBaliContext('/', c)).toBe(false))
+})
 
-  it('sends a Bali visitor to the Bali lines and keeps the rest of the link', () => {
-    const url = new URL(fallbackHref(href, 'bali'))
-    expect(url.searchParams.get('line')).toBe('Pandilo,Kantor-Bali')
-    expect(url.searchParams.get('text')).toBe('Halo')
-    expect(url.searchParams.get('utm_source')).toBe('ig')
+describe('initialWilayah', () => {
+  it('a saved answer wins over the page', () => expect(initialWilayah('jawa', '/bali')).toBe('jawa'))
+  it('a Bali page or campaign picks Bali & Nusa Tenggara', () => {
+    expect(initialWilayah('', '/bali/smartboard')).toBe('bali-nusra')
+    expect(initialWilayah(undefined, '/products', 'bali-smartboard')).toBe('bali-nusra')
   })
+  it('is empty otherwise', () => expect(initialWilayah('', '/products')).toBe(''))
+})
 
-  it('leaves the link alone for another place or no answer', () => {
-    expect(fallbackHref(href, 'lain')).toBe(href)
-    expect(fallbackHref(href, '')).toBe(href)
+describe('fallbackHref', () => {
+  const link = (line: string) => `${STAGING_CRM_URL}/go/wa?line=${encodeURIComponent(line)}&text=Halo`
+  const lineOf = (h: string) => new URL(h).searchParams.get('line')
+  it('Bali answer goes to the Bali lines from any link', () =>
+    expect(lineOf(fallbackHref(link('Jakarta-1,Jakarta-2'), 'bali-nusra'))).toBe('Pandilo,Kantor-Bali'))
+  it.each(['Pandilo', 'KANTOR-BALI', 'pandilo,Jakarta-1'])('another answer on %s goes to the Jakarta sales', (l) =>
+    expect(lineOf(fallbackHref(link(l), 'jawa'))).toBe('Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4'))
+  it.each(['Medan-5', 'Kantor-Jakarta', 'Jakarta-1,Jakarta-2,Jakarta-3,Jakarta-4'])('another answer on %s keeps the link', (l) =>
+    expect(fallbackHref(link(l), 'timur')).toBe(link(l)))
+  it('no answer or a broken link keeps the link', () => {
+    expect(fallbackHref(link('Pandilo'), '')).toBe(link('Pandilo'))
+    expect(fallbackHref('not a url', 'bali-nusra')).toBe('not a url')
   })
+  it('keeps the rest of the query', () =>
+    expect(new URL(fallbackHref(link('Jakarta-1') + '&gclid=abc', 'bali-nusra')).searchParams.get('gclid')).toBe('abc'))
 })

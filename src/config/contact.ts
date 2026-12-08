@@ -92,3 +92,15 @@ export function buildSalesWhatsAppUrl(
 
 /** True for a link to the CRM's tracked WhatsApp redirect. */
 export const isCrmWhatsAppLink = (href: string) => href.startsWith(`${CRM_URL}/go/wa`)
+
+/** The CRM line labels of the Bali sales (Pandilo) and the Bali office. */
+export const BALI_LINES = ['Pandilo', 'Kantor-Bali']
+
+/**
+ * True on the Bali pages (/bali, /bali/...) and for a campaign that names Bali or Nusa Tenggara (bali, lombok, ntb,
+ * ntt, nusra) as a whole word. "balikpapan" is not Bali. Not \b: "_" counts as a letter there.
+ */
+export function isBaliContext(path: string, utmCampaign?: string): boolean {
+  if (path === '/bali' || path.startsWith('/bali/')) return true
+  return !!utmCampaign && /(^|[^a-z0-9])(bali|lombok|ntb|ntt|nusra)([^a-z0-9]|$)/i.test(utmCampaign)
+}

@@ -1,4 +1,4 @@
-import { CRM_URL } from '@/config/contact'
+import { BALI_LINES, CRM_URL, SALES_TEAMS, isBaliContext } from '@/config/contact'
 
 /**
  * The short form shown before every WhatsApp chat with Fortu (MAR-232). The answers go to the CRM's
@@ -17,29 +17,31 @@ export const INTERESTS: { value: Interest; label: string }[] = [
 ]
 
 /**
- * Where the visitor is. Bali & Lombok goes to the Bali sales (Pandilo) from any button; the CRM decides, this only
- * asks. Medan is a reseller, not a Fortu sales, so it is not a choice.
+ * Where the visitor is. Bali & Nusa Tenggara goes to the Bali sales (Pandilo) from any button; the CRM decides, this
+ * only asks. The chip label is the city sent to the CRM.
  */
-export type Lokasi = 'bali' | 'lain'
+export type Wilayah = 'jabodetabek' | 'jawa' | 'sumatera' | 'bali-nusra' | 'kalimantan' | 'timur'
 
-export const LOKASI: { value: Lokasi; label: string }[] = [
-  { value: 'bali', label: 'Bali & Lombok' },
-  { value: 'lain', label: 'Kota lain' },
+export const WILAYAH: { value: Wilayah; label: string }[] = [
+  { value: 'jabodetabek', label: 'Jabodetabek' },
+  { value: 'jawa', label: 'Jawa' },
+  { value: 'sumatera', label: 'Sumatera' },
+  { value: 'bali-nusra', label: 'Bali & Nusa Tenggara' },
+  { value: 'kalimantan', label: 'Kalimantan' },
+  { value: 'timur', label: 'Sulawesi & Indonesia Timur' },
 ]
-
-const CITY: Record<Lokasi, string> = { bali: 'Bali', lain: 'Lainnya' }
 
 export interface LeadFormValues {
   name: string
   phone: string
   company: string
   interest: Interest | ''
-  lokasi: Lokasi | ''
+  wilayah: Wilayah | ''
   /** honeypot: hidden from people */
   website: string
 }
 
-export type LeadFormErrors = Partial<Record<'name' | 'phone' | 'lokasi', string>>
+export type LeadFormErrors = Partial<Record<'name' | 'phone' | 'wilayah', string>>
 
 export const LEAD_ENDPOINT = `${CRM_URL}/go/wa/lead`
 
@@ -57,7 +59,7 @@ export function validateLeadForm(v: LeadFormValues): LeadFormErrors {
   if (v.name.trim().length < 2) errors.name = 'Isi nama Anda.'
   if (!v.phone.trim()) errors.phone = 'Isi nomor WhatsApp Anda.'
   else if (!isIndonesianMobile(v.phone)) errors.phone = 'Nomor belum benar. Contoh: 0812-3456-7890.'
-  if (!v.lokasi) errors.lokasi = 'Pilih lokasi Anda.'
+  if (!v.wilayah) errors.wilayah = 'Pilih wilayah Anda.'
   return errors
 }
 
@@ -86,7 +88,7 @@ export function leadRequest(href: string, v: LeadFormValues, submissionId: strin
     phone: v.phone.trim(),
     company: v.company.trim() || undefined,
     product_interest: v.interest || undefined,
-    city: v.lokasi ? CITY[v.lokasi] : undefined,
+    city: WILAYAH.find((w) => w.value === v.wilayah)?.label,
     line: q.get('line') || '',
     text: personalizeText(q.get('text') || 'Halo Fortu, saya mau konsultasi kebutuhan layar.', v.name, v.company),
     page_url: pageUrl.slice(0, 500),
@@ -97,12 +99,27 @@ export function leadRequest(href: string, v: LeadFormValues, submissionId: strin
   }
 }
 
-/** The chat link to fall back to when the CRM does not answer: a Bali visitor still gets the Bali lines. */
-export function fallbackHref(href: string, lokasi: Lokasi | ''): string {
-  if (lokasi !== 'bali') return href
+/** The region to preselect: the saved answer, else Bali & Nusa Tenggara on a Bali page or campaign, else none. */
+export function initialWilayah(saved: Wilayah | '' | undefined, path: string, utmCampaign?: string): Wilayah | '' {
+  if (saved) return saved
+  return isBaliContext(path, utmCampaign) ? 'bali-nusra' : ''
+}
+
+const JAKARTA_LINES = SALES_TEAMS.find((t) => t.id === 'jakarta')?.lines ?? []
+
+/**
+ * The chat link to fall back to when the CRM does not answer, so the answer still picks the sales: Bali & Nusa
+ * Tenggara gets the Bali lines from any link; any other answer on a link that names a Bali line gets the Jakarta
+ * sales. Other links, no answer and a broken link stay as they are.
+ */
+export function fallbackHref(href: string, wilayah: Wilayah | ''): string {
+  if (!wilayah) return href
   try {
     const url = new URL(href)
-    url.searchParams.set('line', 'Pandilo,Kantor-Bali')
+    const lines = (url.searchParams.get('line') || '').split(',').map((l) => l.trim().toLowerCase())
+    if (wilayah === 'bali-nusra') url.searchParams.set('line', BALI_LINES.join(','))
+    else if (BALI_LINES.some((b) => lines.includes(b.toLowerCase()))) url.searchParams.set('line', JAKARTA_LINES.join(','))
+    else return href
     return url.toString()
   } catch {
     return href
@@ -170,8 +187,8 @@ export function savedContact(): Partial<LeadFormValues> {
     const v = JSON.parse(raw) as Partial<LeadFormValues>
     const str = (x: unknown) => (typeof x === 'string' ? x.slice(0, 200) : '')
     const interest = INTERESTS.some((i) => i.value === v.interest) ? (v.interest as Interest) : ''
-    const lokasi = LOKASI.some((l) => l.value === v.lokasi) ? (v.lokasi as Lokasi) : ''
-    return { name: str(v.name), phone: str(v.phone), company: str(v.company), interest, lokasi }
+    const wilayah = WILAYAH.some((w) => w.value === v.wilayah) ? (v.wilayah as Wilayah) : ''
+    return { name: str(v.name), phone: str(v.phone), company: str(v.company), interest, wilayah }
   } catch {
     return {}
   }
@@ -181,7 +198,7 @@ export function rememberContact(v: LeadFormValues): void {
   try {
     localStorage.setItem(
       SAVED_KEY,
-      JSON.stringify({ name: v.name.trim(), phone: v.phone.trim(), company: v.company.trim(), interest: v.interest, lokasi: v.lokasi }),
+      JSON.stringify({ name: v.name.trim(), phone: v.phone.trim(), company: v.company.trim(), interest: v.interest, wilayah: v.wilayah }),
     )
   } catch {
     // storage blocked: the form is simply empty next time
