@@ -10,6 +10,10 @@ const STATIC_PATHS: Record<string, string> = {
   contact: '/contact',
   blog: '/blog',
   'case-studies': '/studi-kasus',
+  bali: '/bali',
+  'bali-smartboard': '/bali/smartboard',
+  'bali-digital-signage': '/bali/digital-signage',
+  'bali-videotron': '/bali/videotron',
 }
 
 const esc = (s: string) =>
