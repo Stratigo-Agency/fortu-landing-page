@@ -131,6 +131,10 @@
               </RouterLink>
             </li>
           </ul>
+          <p class="text-fortu-off-white font-medium mt-8 mb-3 text-sm">Wilayah layanan</p>
+          <RouterLink to="/bali" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
+            Bali &amp; Nusa Tenggara
+          </RouterLink>
         </div>
 
         <!-- Contact -->

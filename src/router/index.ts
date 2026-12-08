@@ -14,6 +14,7 @@ const Blog = () => import('@/pages/Blog.vue')
 const BlogDetail = () => import('@/pages/BlogDetail.vue')
 const CaseStudies = () => import('@/pages/CaseStudies.vue')
 const CaseStudyDetail = () => import('@/pages/CaseStudyDetail.vue')
+const RegionLanding = () => import('@/pages/RegionLanding.vue')
 const NotFound = () => import('@/pages/NotFound.vue')
 
 const router = createRouter({
@@ -75,6 +76,16 @@ const router = createRouter({
       name: 'CaseStudyDetail',
       component: CaseStudyDetail,
     },
+    // Bali & Nusa Tenggara landing pages (Google Ads, MAR-314). Fixed paths on purpose: any other /bali/... is NotFound.
+    { path: '/bali', name: 'Bali', component: RegionLanding, props: { pageKey: 'bali' } },
+    { path: '/bali/smartboard', name: 'BaliSmartboard', component: RegionLanding, props: { pageKey: 'bali-smartboard' } },
+    {
+      path: '/bali/digital-signage',
+      name: 'BaliDigitalSignage',
+      component: RegionLanding,
+      props: { pageKey: 'bali-digital-signage' },
+    },
+    { path: '/bali/videotron', name: 'BaliVideotron', component: RegionLanding, props: { pageKey: 'bali-videotron' } },
     {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',

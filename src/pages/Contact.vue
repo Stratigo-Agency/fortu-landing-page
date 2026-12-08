@@ -67,6 +67,13 @@
                     >
                       Lihat di Google Maps
                     </a>
+                    <RouterLink
+                      v-if="office.city?.trim().toLowerCase() === 'bali'"
+                      to="/bali"
+                      class="block mt-2 text-sm text-fortu-dark underline"
+                    >
+                      Layanan Fortu di Bali
+                    </RouterLink>
                   </div>
                 </div>
               </div>

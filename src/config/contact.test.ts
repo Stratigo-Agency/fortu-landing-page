@@ -5,6 +5,7 @@ import {
   SALES_TEAMS,
   STAGING_CRM_URL,
   buildSalesWhatsAppUrl,
+  chooserSales,
   isCrmWhatsAppLink,
   officeWhatsAppLine,
   resolveCrmUrl,
@@ -132,5 +133,22 @@ describe('office WhatsApp numbers', () => {
       display: '0800 0000 0000',
       href: 'tel:080000000000',
     })
+  })
+})
+
+describe('chooserSales', () => {
+  it('opens the Bali team on Bali pages', () => {
+    expect(chooserSales('/bali/videotron')).toEqual({
+      team: SALES_TEAMS.find((t) => t.id === 'bali'),
+      description: 'Chat WhatsApp dengan tim Fortu Bali: kebutuhan layar, produk, dan penawaran.',
+    })
+  })
+
+  it('stays on Jakarta elsewhere, including /balikpapan', () => {
+    expect(chooserSales('/products').team.id).toBe('jakarta')
+    expect(chooserSales('/products').description).toBe(
+      'Chat WhatsApp dengan sales Jakarta: kebutuhan layar, produk, dan penawaran.',
+    )
+    expect(chooserSales('/balikpapan').team.id).toBe('jakarta')
   })
 })

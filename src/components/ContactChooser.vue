@@ -81,7 +81,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { useAnalytics } from '@/composables/useAnalytics'
-import { PARTNERSHIP_PATH, SALES_TEAMS, buildSalesWhatsAppUrl, type ContactChoice } from '@/config/contact'
+import { PARTNERSHIP_PATH, buildSalesWhatsAppUrl, chooserSales, type ContactChoice } from '@/config/contact'
 
 const route = useRoute()
 const router = useRouter()
@@ -101,28 +101,31 @@ interface ChooserOption {
   internal: boolean
 }
 
-const options = computed<ChooserOption[]>(() => [
-  {
-    choice: 'sales',
-    title: 'Hubungi Sales',
-    description: 'Chat WhatsApp dengan sales Jakarta: kebutuhan layar, produk, dan penawaran.',
-    // Straight to WhatsApp through the CRM's tracked link (no Linktree), with the product in the first message
-    href: buildSalesWhatsAppUrl(SALES_TEAMS[0], {
-      location: state.source,
-      productName: state.productName,
-      productSlug: state.campaign,
-    }),
-    internal: false,
-  },
-  {
-    choice: 'partnership',
-    title: 'Partnership & Kolaborasi',
-    description: 'Kerja sama bisnis, program kemitraan, dan kolaborasi proyek.',
-    // Our own /hubungi page (no Linktree): GA4 sees the visit, and the chat from there goes through the CRM
-    href: PARTNERSHIP_PATH,
-    internal: true,
-  },
-])
+const options = computed<ChooserOption[]>(() => {
+  const sales = chooserSales(route.path)
+  return [
+    {
+      choice: 'sales',
+      title: 'Hubungi Sales',
+      description: sales.description,
+      // Straight to WhatsApp through the CRM's tracked link (no Linktree), with the product in the first message
+      href: buildSalesWhatsAppUrl(sales.team, {
+        location: state.source,
+        productName: state.productName,
+        productSlug: state.campaign,
+      }),
+      internal: false,
+    },
+    {
+      choice: 'partnership',
+      title: 'Partnership & Kolaborasi',
+      description: 'Kerja sama bisnis, program kemitraan, dan kolaborasi proyek.',
+      // Our own /hubungi page (no Linktree): GA4 sees the visit, and the chat from there goes through the CRM
+      href: PARTNERSHIP_PATH,
+      internal: true,
+    },
+  ]
+})
 
 const onChoose = (event: MouseEvent, opt: ChooserOption) => {
   const { choice } = opt
