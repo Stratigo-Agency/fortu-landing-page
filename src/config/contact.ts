@@ -106,3 +106,13 @@ export function isBaliContext(path: string, utmCampaign?: string): boolean {
   if (path === '/bali' || path.startsWith('/bali/')) return true
   return !!utmCampaign && /(^|[^a-z0-9])(bali|lombok|ntb|ntt|nusra)([^a-z0-9]|$)/i.test(utmCampaign)
 }
+
+/** Which sales team the "Hubungi Kami" chooser opens, and how it describes them: Bali on the Bali pages, else Jakarta. */
+export function chooserSales(path: string): { team: SalesTeam; description: string } {
+  const bali = isBaliContext(path)
+  const team = SALES_TEAMS.find((t) => t.id === (bali ? 'bali' : 'jakarta')) as SalesTeam
+  return {
+    team,
+    description: `Chat WhatsApp dengan ${bali ? 'tim Fortu Bali' : 'sales Jakarta'}: kebutuhan layar, produk, dan penawaran.`,
+  }
+}
