@@ -22,15 +22,17 @@ export interface SalesTeam {
   id: string
   title: string
   city: string
+  /** How the team is described on the contact page: Jakarta is the head office, Bali a representative office. */
+  note: string
   /** WhatsApp line labels as registered in the CRM. The CRM picks one fairly (fewest recent chats) and keeps a
    *  returning visitor on the same line, so one customer never ends up with two sales. */
   lines: string[]
 }
 
 export const SALES_TEAMS: SalesTeam[] = [
-  { id: 'jakarta', title: 'Sales Jakarta', city: 'Jakarta', lines: ['Jakarta-1', 'Jakarta-2', 'Jakarta-3', 'Jakarta-4'] },
-  { id: 'medan', title: 'Sales Medan', city: 'Medan', lines: ['Medan-5'] },
-  { id: 'bali', title: 'Sales Bali', city: 'Bali', lines: ['Pandilo'] },
+  { id: 'jakarta', title: 'Sales Jakarta', city: 'Jakarta', note: 'kantor pusat Jakarta', lines: ['Jakarta-1', 'Jakarta-2', 'Jakarta-3', 'Jakarta-4'] },
+  { id: 'medan', title: 'Sales Medan', city: 'Medan', note: 'kantor Medan', lines: ['Medan-5'] },
+  { id: 'bali', title: 'Sales Bali', city: 'Bali', note: 'perwakilan Bali & Nusa Tenggara', lines: ['Pandilo'] },
 ]
 
 /**
@@ -92,3 +94,15 @@ export function buildSalesWhatsAppUrl(
 
 /** True for a link to the CRM's tracked WhatsApp redirect. */
 export const isCrmWhatsAppLink = (href: string) => href.startsWith(`${CRM_URL}/go/wa`)
+
+/** The CRM line labels of the Bali sales (Pandilo) and the Bali office. */
+export const BALI_LINES = ['Pandilo', 'Kantor-Bali']
+
+/**
+ * True on the Bali pages (/bali, /bali/...) and for a campaign that names Bali or Nusa Tenggara (bali, lombok, ntb,
+ * ntt, nusra) as a whole word. "balikpapan" is not Bali. Not \b: "_" counts as a letter there.
+ */
+export function isBaliContext(path: string, utmCampaign?: string): boolean {
+  if (path === '/bali' || path.startsWith('/bali/')) return true
+  return !!utmCampaign && /(^|[^a-z0-9])(bali|lombok|ntb|ntt|nusra)([^a-z0-9]|$)/i.test(utmCampaign)
+}

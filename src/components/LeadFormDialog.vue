@@ -106,6 +106,29 @@
               <p v-if="errors.phone" id="lead-phone-error" class="mt-1 text-sm text-red-700">{{ errors.phone }}</p>
             </div>
 
+            <fieldset
+              ref="wilayahEl"
+              role="radiogroup"
+              aria-labelledby="lead-wilayah-legend"
+              aria-required="true"
+              :aria-invalid="!!errors.wilayah"
+              :aria-describedby="errors.wilayah ? 'lead-wilayah-error' : undefined"
+            >
+              <legend id="lead-wilayah-legend" class="block text-sm font-medium text-fortu-dark">Wilayah Anda</legend>
+              <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <label
+                  v-for="opt in WILAYAH"
+                  :key="opt.value"
+                  class="lead-chip lead-chip-cell"
+                  :class="{ 'lead-chip-on': values.wilayah === opt.value, 'lead-chip-error': errors.wilayah }"
+                >
+                  <input v-model="values.wilayah" type="radio" name="lead-wilayah" :value="opt.value" class="sr-only" />
+                  {{ opt.label }}
+                </label>
+              </div>
+              <p v-if="errors.wilayah" id="lead-wilayah-error" class="mt-2 text-sm text-red-700">{{ errors.wilayah }}</p>
+            </fieldset>
+
             <div>
               <label for="lead-company" class="block text-sm font-medium text-fortu-dark">
                 Instansi / perusahaan <span class="font-normal text-fortu-medium">(opsional)</span>
@@ -174,6 +197,7 @@ import { useLeadForm } from '@/composables/useLeadForm'
 import { useAnalytics } from '@/composables/useAnalytics'
 import {
   INTERESTS,
+  WILAYAH,
   chatMessage,
   chatNumber,
   isInAppBrowser,
@@ -185,8 +209,11 @@ import {
   rememberContact,
   savedContact,
   submitLead,
+  fallbackHref,
+  initialWilayah,
   validateLeadForm,
 } from '@/utils/leadForm'
+import { savedCampaign } from '@/utils/attribution'
 
 const route = useRoute()
 const { state, closeLeadForm } = useLeadForm()
@@ -195,7 +222,8 @@ const { trackEvent, trackPixel } = useAnalytics()
 const dialogEl = ref<HTMLElement | null>(null)
 const nameEl = ref<HTMLInputElement | null>(null)
 const phoneEl = ref<HTMLInputElement | null>(null)
-const values = reactive<LeadFormValues>({ name: '', phone: '', company: '', interest: '', website: '' })
+const wilayahEl = ref<HTMLFieldSetElement | null>(null)
+const values = reactive<LeadFormValues>({ name: '', phone: '', company: '', interest: '', wilayah: '', website: '' })
 const errors = ref<LeadFormErrors>({})
 const submitting = ref(false)
 const hadSaved = ref(false)
@@ -213,9 +241,13 @@ const close = () => {
   if (!submitting.value) closeLeadForm()
 }
 
+// focus lands on a radio, not the fieldset, so the arrow keys pick a region straight away
+const focusWilayah = () =>
+  (wilayahEl.value?.querySelector<HTMLInputElement>('input:checked') ?? wilayahEl.value?.querySelector('input'))?.focus()
+
 const clearSaved = () => {
   forgetContact()
-  Object.assign(values, { name: '', phone: '', company: '', interest: '' })
+  Object.assign(values, { name: '', phone: '', company: '', interest: '', wilayah: '' })
   hadSaved.value = false
   nameEl.value?.focus()
 }
@@ -225,10 +257,11 @@ async function submit() {
   errors.value = validateLeadForm(values)
   if (errors.value.name) return nameEl.value?.focus()
   if (errors.value.phone) return phoneEl.value?.focus()
+  if (errors.value.wilayah) return focusWilayah()
 
   submitting.value = true
   const body = leadRequest(state.href, values, submissionId, window.location.href)
-  const result = await submitLead(state.href, body)
+  const result = await submitLead(fallbackHref(state.href, values.wilayah), body)
 
   if (!result.ok && result.phoneRejected) {
     submitting.value = false
@@ -244,6 +277,7 @@ async function submit() {
     button_location: state.source,
     page_path: route.path,
     whatsapp_line: line,
+    wilayah: values.wilayah || 'none',
     ...(state.productName ? { product_name: state.productName } : {}),
   }
   trackEvent('go_to_whatsapp', { ...common, whatsapp_number: `team:${line}`, link_type: 'crm_lead_form' })
@@ -254,6 +288,7 @@ async function submit() {
     page_path: route.path,
     whatsapp_line: line,
     lead_recorded: result.ok ? 'yes' : 'no',
+    wilayah: values.wilayah || 'none',
     ...(values.interest ? { product_interest: values.interest } : {}),
     ...(state.productName ? { product_name: state.productName } : {}),
   })
@@ -312,14 +347,18 @@ watch(
     const saved = savedContact()
     hadSaved.value = !!(saved.name || saved.phone)
     Object.assign(values, { name: '', phone: '', company: '', interest: '', website: '' }, saved)
+    values.wilayah = initialWilayah(saved.wilayah, route.path, savedCampaign().utm_campaign)
     await nextTick()
-    ;(values.name && values.phone ? dialogEl.value?.querySelector<HTMLElement>('button[type="submit"]') : nameEl.value)?.focus()
+    if (!values.name || !values.phone) nameEl.value?.focus()
+    else if (!values.wilayah) focusWilayah()
+    else dialogEl.value?.querySelector<HTMLElement>('button[type="submit"]')?.focus()
   },
 )
 
 // a fixed field loses its red message as soon as it is changed
 watch(() => values.name, () => delete errors.value.name)
 watch(() => values.phone, () => delete errors.value.phone)
+watch(() => values.wilayah, () => delete errors.value.wilayah)
 
 watch(() => route.fullPath, () => closeLeadForm())
 
@@ -365,7 +404,8 @@ onBeforeUnmount(() => {
 .lead-chip:hover {
   border-color: rgb(var(--fortu-dark));
 }
-.lead-chip:focus-within {
+/* the radio inside is sr-only, so the ring goes on the chip; keyboard focus only, not on a tap */
+.lead-chip:has(:focus-visible) {
   outline: 2px solid rgb(var(--fortu-dark));
   outline-offset: 2px;
 }
@@ -373,6 +413,20 @@ onBeforeUnmount(() => {
   background: rgb(var(--fortu-dark));
   border-color: rgb(var(--fortu-dark));
   color: rgb(var(--fortu-off-white));
+}
+/* region chips sit in an equal-width grid; two-line labels stay centred, so a squarer corner like the inputs' */
+.lead-chip-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.lead-chip-error:not(.lead-chip-on) {
+  border-color: #b91c1c;
 }
 .lead-hp {
   position: absolute;

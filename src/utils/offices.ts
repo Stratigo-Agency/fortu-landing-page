@@ -18,6 +18,15 @@ export const safeUrl = (url?: string) => (url && /^https?:\/\//i.test(url) ? url
 /** First line of text to show for an office when no full address is known. */
 export const officeLabel = (o: Office) => [o.name, o.city].filter(Boolean).join(', ')
 
+/** Jakarta is the head office and Bali a representative office; any other city is just "Kantor {city}". */
+export const officeTitle = (o: Pick<Office, 'city'>): string => {
+  const city = o.city?.trim() ?? ''
+  const key = city.toLowerCase()
+  if (key === 'jakarta') return 'Kantor Pusat Jakarta'
+  if (key === 'bali') return 'Kantor Perwakilan Bali'
+  return city ? `Kantor ${city}` : 'Kantor'
+}
+
 /** An office is listed in the footer / contact cards only when it has something to show. */
 export const isListable = (o: Office) => !!(o.address || o.mapsUrl || o.name)
 
