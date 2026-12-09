@@ -76,16 +76,12 @@ const router = createRouter({
       name: 'CaseStudyDetail',
       component: CaseStudyDetail,
     },
-    // Bali & Nusa Tenggara landing pages (Google Ads, MAR-314). Fixed paths on purpose: any other /bali/... is NotFound.
-    { path: '/bali', name: 'Bali', component: RegionLanding, props: { pageKey: 'bali' } },
-    { path: '/bali/smartboard', name: 'BaliSmartboard', component: RegionLanding, props: { pageKey: 'bali-smartboard' } },
-    {
-      path: '/bali/digital-signage',
-      name: 'BaliDigitalSignage',
-      component: RegionLanding,
-      props: { pageKey: 'bali-digital-signage' },
-    },
-    { path: '/bali/videotron', name: 'BaliVideotron', component: RegionLanding, props: { pageKey: 'bali-videotron' } },
+    // Bali & Nusa Tenggara: one regional landing page (Google Ads). Products keep their own /products/:slug pages.
+    { path: '/bali', name: 'Bali', component: RegionLanding },
+    // The per-product Bali pages were merged into /bali; these keep old links working (client-side redirect)
+    { path: '/bali/smartboard', redirect: '/bali' },
+    { path: '/bali/digital-signage', redirect: '/bali' },
+    { path: '/bali/videotron', redirect: '/bali' },
     {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
