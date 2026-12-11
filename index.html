@@ -29,10 +29,15 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('consent', 'default', { 
-        'analytics_storage': 'denied', 
-        'ad_storage': 'denied', 
-        'wait_for_update': 500 
+      // A visitor who accepted before is counted from the first page view (CookieBanner changes it later)
+      var fortuConsent = 'denied';
+      try { if (localStorage.getItem('fortu_cookie_consent') === 'accepted') fortuConsent = 'granted'; } catch (e) {}
+      gtag('consent', 'default', {
+        'analytics_storage': fortuConsent,
+        'ad_storage': fortuConsent,
+        'ad_user_data': fortuConsent,
+        'ad_personalization': fortuConsent,
+        'wait_for_update': 500
       });
       gtag('config', 'G-0BP7NTVTPH');
     </script>
