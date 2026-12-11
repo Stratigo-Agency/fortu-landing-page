@@ -112,17 +112,14 @@ import { computed } from 'vue'
 import { useSanityQuery } from '@/composables/useSanityQuery'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import { SITE_SETTINGS_QUERY, type SiteSettings } from '@/sanity/queries'
 import { SALES_TEAMS, SHOP_LINKS, buildSalesWhatsAppUrl } from '@/config/contact'
 import { getOffices, isListable, officeLabel, safeUrl } from '@/utils/offices'
 
 // The page behind the Instagram / TikTok bio link and the "Hubungi Sales" button. It replaces the Linktree so the
 // visit stays on fortu.co.id (GA4 and the Meta Pixel see it) and every chat goes through the CRM's tracked link.
-usePageSeo('hubungi', {
-  title: 'Hubungi Fortu Digital | Chat Sales via WhatsApp',
-  description:
-    'Chat langsung dengan tim sales Fortu Digital di Jakarta, Medan, atau Bali lewat WhatsApp, lihat katalog, toko online, dan alamat kantor kami.',
-})
+usePageSeo('hubungi', PAGE_SEO['hubungi'])
 
 const { trackEvent } = useAnalytics()
 const { data: settings } = useSanityQuery<SiteSettings | null>(SITE_SETTINGS_QUERY, { label: 'site settings' })

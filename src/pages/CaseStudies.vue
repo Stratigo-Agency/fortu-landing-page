@@ -25,6 +25,7 @@
 import { useSanityQuery } from '@/composables/useSanityQuery'
 import { CASE_STUDIES_QUERY, type CaseStudyListItem } from '@/sanity/queries'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import PageHero from '@/components/PageHero.vue'
 import CaseStudyCard from '@/components/CaseStudyCard.vue'
 import CTA from '@/components/CTA.vue'
@@ -33,10 +34,6 @@ import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 const { data: studies, loading } = useSanityQuery<CaseStudyListItem[]>(CASE_STUDIES_QUERY, { initial: [], label: 'case studies' })
 
 
-usePageSeo('case-studies', {
-  title: 'Studi Kasus Digital Signage | Fortu Digital',
-  description:
-    'Proyek digital signage dan interactive display Fortu Digital bersama klien di berbagai industri: dari kebutuhan, solusi, sampai hasilnya.',
-})
+usePageSeo('case-studies', PAGE_SEO['case-studies'])
 
 </script>

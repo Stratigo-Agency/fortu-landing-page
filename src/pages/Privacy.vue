@@ -146,13 +146,10 @@
 
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import PageHero from '@/components/PageHero.vue'
 
-usePageSeo('privacy', {
-  title: 'Kebijakan Privasi | Fortu Digital',
-  description:
-    'Kebijakan privasi Fortu Digital: data apa yang kami kumpulkan, bagaimana cookies digunakan, dan bagaimana Anda dapat mengatur pilihan privasi Anda.',
-})
+usePageSeo('privacy', PAGE_SEO['privacy'])
 </script>
 
 <style scoped>

@@ -28,6 +28,7 @@
 
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 // Lazy load below-the-fold components
 import Hero from '@/components/Hero.vue'
 import ClientCarousel from '@/components/ClientCarousel.vue'
@@ -75,12 +76,7 @@ const Service = defineAsyncComponent({
   timeout: 3000,
 })
 
-usePageSeo('home', {
-  title: 'Digital Signage & Layar Interaktif | Fortu Digital',
-  description:
-    'Fortu Digital menyediakan digital signage, interactive flat panel, CMS Marien, dan instalasi untuk bisnis dan institusi di Indonesia. Konsultasi gratis.',
-  path: '/',
-})
+usePageSeo('home', PAGE_SEO['home'])
 </script>
 
 <style scoped>

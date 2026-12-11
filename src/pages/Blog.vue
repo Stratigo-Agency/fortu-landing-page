@@ -158,6 +158,7 @@ import { useSectionCopy } from '@/composables/useSectionCopy'
 import { useSanityQuery } from '@/composables/useSanityQuery'
 import { focalStyle } from '@/utils/image'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import { formatDate, displayDate, postLabel, postCoverUrl } from '@/utils/blog'
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -200,11 +201,7 @@ const otherPosts = computed(() =>
 const coverImageUrl = (post: BlogPostListItem) => postCoverUrl(post, 1200)
 
 
-usePageSeo('blog', {
-  title: 'Blog & Berita Digital Signage | Fortu Digital',
-  description:
-    'Artikel, studi kasus, dan liputan media tentang digital signage, interactive display, dan solusi visual dari Fortu Digital.',
-})
+usePageSeo('blog', PAGE_SEO['blog'])
 </script>
 
 <style scoped>
