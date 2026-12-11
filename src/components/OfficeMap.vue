@@ -67,7 +67,6 @@
               :href="phone.href"
               :target="phone.kind === 'whatsapp' ? '_blank' : undefined"
               :rel="phone.kind === 'whatsapp' ? 'noopener noreferrer' : undefined"
-              :aria-label="phone.kind === 'whatsapp' ? `Chat WhatsApp ke ${phone.display}` : `Telepon ${phone.display}`"
               class="group inline-flex items-center gap-3"
             >
               <span
