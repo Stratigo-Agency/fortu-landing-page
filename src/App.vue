@@ -36,7 +36,8 @@ onMounted(async () => {
 
 <template>
   <Navbar />
-  <main>
+  <!-- min-height: while a lazy page loads, the footer stays below the fold instead of jumping down (CLS) -->
+  <main class="min-h-svh">
     <RouterView />
   </main>
   <Footer />

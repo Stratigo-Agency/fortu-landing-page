@@ -34,3 +34,14 @@ it('htmlFileFor maps a page address to the file the host serves', () => {
   expect(htmlFileFor('/')).toBe('index.html')
   expect(htmlFileFor('/blog/x')).toBe('blog/x.html')
 })
+
+it('renderLlmsTxt starts with an H1 and lists pages by section', async () => {
+  const { renderLlmsTxt } = await import('./sitemap-plugin')
+  const txt = renderLlmsTxt([
+    { loc: '/', title: 'Home' },
+    { loc: '/products/ifp', title: 'IFP', description: 'Layar' },
+  ])
+  expect(txt.startsWith('# Fortu Digital\n')).toBe(true)
+  expect(txt).toContain('## Produk\n\n- [IFP](https://fortu.co.id/products/ifp): Layar')
+  expect(txt).not.toContain('## Studi kasus')
+})

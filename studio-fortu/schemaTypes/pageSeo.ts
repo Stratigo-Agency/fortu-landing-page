@@ -9,6 +9,8 @@ export const PAGE_OPTIONS = [
   {title: 'Blog (daftar)', value: 'blog'},
   {title: 'Studi kasus (daftar)', value: 'case-studies'},
   {title: 'Privacy', value: 'privacy'},
+  {title: 'Hubungi (link bio)', value: 'hubungi'},
+  {title: 'Bali & Nusa Tenggara', value: 'bali'},
 ]
 
 export default defineType({

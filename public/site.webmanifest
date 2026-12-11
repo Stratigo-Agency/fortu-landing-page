@@ -1,0 +1,14 @@
+{
+  "name": "Fortu Digital",
+  "short_name": "Fortu",
+  "description": "Digital signage, interactive flat panel, videotron, dan CMS Marien untuk bisnis dan institusi di Indonesia.",
+  "lang": "id",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#101018",
+  "theme_color": "#101018",
+  "icons": [
+    { "src": "/icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

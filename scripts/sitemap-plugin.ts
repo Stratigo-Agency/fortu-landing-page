@@ -114,6 +114,27 @@ export function renderHead(html: string, p: PageHead, withUrl = true): string {
   return html.slice(0, start) + `<!--seo-->\n    ${tags}\n    ` + html.slice(end)
 }
 
+/** llms.txt (llmstxt.org): what the site is and its pages, for AI assistants and crawlers. Built from the sitemap pages. */
+export function renderLlmsTxt(pages: PageHead[]): string {
+  const section = (name: string, filter: (loc: string) => boolean) => {
+    const items = pages.filter((p) => filter(p.loc))
+    return items.length
+      ? `## ${name}\n\n` + items.map((p) => `- [${p.title}](${SITE_URL + p.loc})${p.description ? `: ${p.description}` : ''}`).join('\n') + '\n'
+      : ''
+  }
+  return [
+    `# ${SITE_NAME}\n`,
+    `> ${SITE_DESCRIPTION}\n`,
+    'Kantor di Jakarta (pusat), Medan, dan Denpasar. Bahasa situs: Indonesia.\n',
+    section('Halaman utama', (l) => !/^\/(products|blog|studi-kasus)\//.test(l)),
+    section('Produk', (l) => l.startsWith('/products/')),
+    section('Studi kasus', (l) => l.startsWith('/studi-kasus/')),
+    section('Artikel dan liputan media', (l) => l.startsWith('/blog/')),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 /** Where the host finds a page's own HTML: /blog/x is served from blog/x.html, the home page from index.html. */
 export const htmlFileFor = (loc: string) => (loc === '/' ? 'index.html' : `${loc.slice(1)}.html`)
 
@@ -155,6 +176,7 @@ export function sitemapPlugin(skip: boolean): Plugin {
         resolve(outDir, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`,
       )
+      writeFileSync(resolve(outDir, 'llms.txt'), renderLlmsTxt(pages))
       console.log(`[sitemap] wrote ${pages.length} URLs and ${pages.length} page heads`)
     },
   }

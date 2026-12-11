@@ -21,5 +21,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: No known high-risk vulnerabilities in what ships to visitors
+        run: npm audit --omit=dev --audit-level=high
       - name: Build (indexable) and check SEO
         run: CHROME_PATH="$(which google-chrome)" npm run check:seo:full
