@@ -124,8 +124,8 @@ def main():
         else:
             full = extract(Image.open(path), slug in DARK_TILES)
         logo = trim(full, 2 * SCALE)
-        if max(logo.size) > 900:
-            logo.thumbnail((900, 900), Image.LANCZOS)
+        # Shown at most 128 CSS px tall (marquee); 2x of that is enough for sharp retina screens
+        logo.thumbnail((800, 256), Image.LANCZOS)
         logo.save(os.path.join(OUT, slug + ".webp"), "WEBP", quality=95, method=6)
         sizes[slug] = logo.size
         print(f"{slug:24s} {logo.size[0]}x{logo.size[1]}")
