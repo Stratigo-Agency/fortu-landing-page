@@ -44,6 +44,10 @@ article and case study, and the alt text field of every image. If a field is emp
 `scripts/check-seo.mjs` opens every page listed in the sitemap in headless Chrome and **fails** when a rule above is
 broken, naming the page. It also checks `sitemap.xml` (main pages listed, full addresses, no duplicates) and
 `robots.txt` (points to the sitemap, does not block the site), and that unknown addresses are noindex without a canonical.
+It also compares each page's HTML file with the rendered page: the build (`scripts/sitemap-plugin.ts`) writes
+`<path>.html` with the page's own title, description and canonical so link previews and crawlers without JavaScript
+see the right page. Static page titles live in `src/config/pageSeo.ts`. Hosting rules (clean URLs, cache, security
+headers) are in `vercel.json`, which Railway Websites reads.
 
 ```bash
 npm run check:seo:full   # builds an indexable build, then checks (about 40 seconds)
