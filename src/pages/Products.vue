@@ -14,14 +14,11 @@
 
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import PageHero from '@/components/PageHero.vue'
 import ProductCatalog from '@/components/ProductCatalog.vue'
 import Compare from '@/components/Compare.vue'
 import CTA from '@/components/CTA.vue'
 
-usePageSeo('products', {
-  title: 'Produk Digital Signage & Interactive Flat Panel | Fortu',
-  description:
-    'Katalog Fortu Digital: digital signage standing, interactive flat panel, dan smart mobile signage untuk rapat, retail, sekolah, dan lobi.',
-})
+usePageSeo('products', PAGE_SEO['products'])
 </script>

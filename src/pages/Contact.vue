@@ -301,6 +301,7 @@ import { getOffices, safeUrl, officeLabel, isListable, officeTitle } from '@/uti
 import OfficeMap from '@/components/OfficeMap.vue'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import { ref, computed, onMounted } from 'vue'
 import { fetchSanity } from '@/sanity/fetch'
 import { SITE_SETTINGS_QUERY, FAQ_QUERY, type SiteSettings, type FAQ } from '@/sanity/queries'
@@ -349,11 +350,7 @@ onMounted(async () => {
   }
 })
 
-usePageSeo('contact', {
-  title: 'Hubungi Fortu Digital | Konsultasi Digital Signage',
-  description:
-    'Hubungi tim Fortu Digital untuk konsultasi digital signage dan interactive display, dari perangkat sampai instalasi. Pilih Sales atau Partnership.',
-})
+usePageSeo('contact', PAGE_SEO['contact'])
 </script>
 
 <style scoped>

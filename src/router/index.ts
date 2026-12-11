@@ -103,6 +103,12 @@ router.beforeEach((to) => {
   prefetchHero(to.path)
 })
 
+// Meta Pixel counts the first load itself (index.html); count later in-app page changes too. Without consent the
+// pixel is revoked and sends nothing. The first navigation has no `from` route.
+router.afterEach((to, from) => {
+  if (from.matched.length && to.path !== from.path) (window as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'PageView')
+})
+
 export default router
 
 

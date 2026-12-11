@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
+import { PAGE_SEO } from '@/config/pageSeo'
 import { ref, onMounted } from 'vue'
 import { fetchSanity } from '@/sanity/fetch'
 import { ABOUT_PAGE_QUERY, INSTALL_SHOWCASE_QUERY, type AboutPage, type InstallShowcase as InstallShowcaseData } from '@/sanity/queries'
@@ -106,11 +107,7 @@ onMounted(async () => {
   }
 })
 
-usePageSeo('about', {
-  title: 'Tentang Fortu Digital | Vendor Digital Signage Indonesia',
-  description:
-    'Kenali Fortu Digital: tim di balik perangkat, CMS cloud, dan instalasi digital signage untuk instansi, korporasi, dan institusi pendidikan di Indonesia.',
-})
+usePageSeo('about', PAGE_SEO['about'])
 </script>
 
 <style scoped>

@@ -142,7 +142,7 @@ import { fetchSanity } from '@/sanity/fetch'
 import { CASE_STUDY_BY_SLUG_QUERY, CASE_STUDIES_QUERY, type CaseStudy, type CaseStudyListItem } from '@/sanity/queries'
 import { logoSrc, imageUrl } from '@/utils/caseStudy'
 import { useSeo } from '@/composables/useSeo'
-import { fitTitle, trimTo } from '@/utils/seo'
+import { caseStudyMeta } from '@/utils/seo'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { breadcrumbs, caseStudySchema } from '@/utils/structuredData'
@@ -212,10 +212,7 @@ const gallery = computed(() =>
 useSeo(() => {
   const s = study.value
   return {
-    title: s
-      ? (s.seoTitle?.trim() || fitTitle(`Studi Kasus ${s.clientName}`))
-      : 'Studi Kasus | Fortu Digital',
-    description: s ? trimTo((s.seoDescription || [s.projectType ? `${s.projectType} untuk ${s.clientName}.` : '', s.summary || ''].join(' ')).trim(), 155) || undefined : undefined,
+    ...(s ? caseStudyMeta(s) : { title: 'Studi Kasus | Fortu Digital' }),
     image: imageUrl(s?.shareImage as never, 1200, 630) || cover.value || undefined,
     type: 'article',
     noindex: s?.noIndex === true || (!loading.value && !s),

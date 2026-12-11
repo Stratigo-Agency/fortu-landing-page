@@ -35,13 +35,31 @@ const warnings = []
 const fail = (page, rule, detail) => errors.push({ page, rule, detail })
 const warn = (page, rule, detail) => warnings.push({ page, rule, detail })
 
-// ---------- static server for dist/ (SPA fallback, like the real host) ----------
+// ---------- static server for dist/ (like the real host: the file, else <path>.html, else index.html) ----------
+function rawFile(path) {
+  for (const f of [join(DIST, path), join(DIST, path.replace(/\/+$/, '') + '.html')]) {
+    if (f.startsWith(DIST) && existsSync(f) && !statSync(f).isDirectory()) return f
+  }
+  return join(DIST, 'index.html')
+}
+
+// The head in the HTML file itself, what crawlers without JavaScript and link previews read
+function rawHead(path) {
+  const html = readFileSync(rawFile(path), 'utf8')
+  const unesc = (s) => s?.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') ?? null
+  const attr = (re) => unesc(html.match(re)?.[1])
+  return {
+    title: unesc(html.match(/<title>([^<]*)<\/title>/)?.[1]),
+    description: attr(/<meta name="description" content="([^"]*)"/),
+    canonical: attr(/<link rel="canonical" href="([^"]*)"/),
+  }
+}
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.xml': 'application/xml', '.txt': 'text/plain', '.mp4': 'video/mp4' }
 function serve() {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-    let file = join(DIST, path)
-    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html')
+    const file = rawFile(path)
     res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
     res.end(readFileSync(file))
   })
@@ -114,7 +132,9 @@ async function inspect(browser, base, path, isNotFound = false) {
   const name = path || '/'
   const noindex = /noindex/i.test(d.robots || '')
 
+  const raw = rawHead(path)
   if (isNotFound) {
+    if (raw.canonical) fail(name, 'not-found', 'the fallback index.html must not have a canonical link')
     if (!noindex) fail(name, 'not-found', 'unknown addresses must be noindex')
     if (d.canonical) fail(name, 'not-found', 'the not-found page must not have a canonical link')
     return d
@@ -128,6 +148,13 @@ async function inspect(browser, base, path, isNotFound = false) {
   if (!d.canonical) fail(name, 'canonical', 'canonical link is missing')
   else if (!d.canonical.startsWith(SITE + '/')) fail(name, 'canonical', `canonical is not a full ${SITE}/... URL: ${d.canonical}`)
   else if (d.canonical !== expected) fail(name, 'canonical', `canonical ${d.canonical} differs from the page address ${expected}`)
+  // Raw HTML must say what the rendered page says (scripts/sitemap-plugin.ts writes it at build time)
+  if (!allowNoindex) {
+    // index.html doubles as the fallback for unknown addresses, so the home page gets its canonical from the app
+    for (const key of path === '/' ? ['title', 'description'] : ['title', 'description', 'canonical']) {
+      if (raw[key] !== d[key]) fail(name, 'raw-html', `${key} in the HTML file differs from the rendered page: "${raw[key]}" vs "${d[key]}"`)
+    }
+  }
   if (d.h1.length !== 1) fail(name, 'h1', `${d.h1.length} H1 headings (must be exactly 1)${d.h1.length ? ': ' + d.h1.map((t) => `"${t.slice(0, 40)}"`).join(', ') : ''}`)
   if (d.noAlt.length) fail(name, 'alt', `${d.noAlt.length} image(s) without an alt attribute (use alt="" only for decoration): ${d.noAlt.slice(0, 3).join(' | ')}`)
   const generic = d.genericAlt.filter((a) => GENERIC_ALT.test(a.trim()))

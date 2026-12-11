@@ -81,7 +81,9 @@ const acceptCookies = () => {
   if ((window as any).gtag) {
     (window as any).gtag('consent', 'update', {
       'analytics_storage': 'granted',
-      'ad_storage': 'granted'
+      'ad_storage': 'granted',
+      'ad_user_data': 'granted',
+      'ad_personalization': 'granted'
     })
     
     // Send a pageview event
@@ -100,7 +102,9 @@ const declineCookies = () => {
   if ((window as any).gtag) {
     (window as any).gtag('consent', 'update', {
       'analytics_storage': 'denied',
-      'ad_storage': 'denied'
+      'ad_storage': 'denied',
+      'ad_user_data': 'denied',
+      'ad_personalization': 'denied'
     })
   }
 }
@@ -117,7 +121,9 @@ onMounted(() => {
     if ((window as any).gtag) {
       (window as any).gtag('consent', 'update', {
         'analytics_storage': 'granted',
-        'ad_storage': 'granted'
+        'ad_storage': 'granted',
+      'ad_user_data': 'granted',
+      'ad_personalization': 'granted'
       })
     }
   } else {
@@ -125,7 +131,9 @@ onMounted(() => {
     if ((window as any).gtag) {
       (window as any).gtag('consent', 'update', {
         'analytics_storage': 'denied',
-        'ad_storage': 'denied'
+        'ad_storage': 'denied',
+      'ad_user_data': 'denied',
+      'ad_personalization': 'denied'
       })
     }
   }

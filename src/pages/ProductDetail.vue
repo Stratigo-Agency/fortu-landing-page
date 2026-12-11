@@ -105,7 +105,7 @@
 <script setup lang="ts">
 import { buildImageUrl, ogImageUrl } from '@/utils/image'
 import { useSeo } from '@/composables/useSeo'
-import { fitTitle, trimTo } from '@/utils/seo'
+import { productMeta } from '@/utils/seo'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { breadcrumbs, productSchema } from '@/utils/structuredData'
@@ -276,21 +276,11 @@ const productImageUrl = computed(() => {
 
 
 useSeo(() => {
-  const name = product.value?.name
-  const desc = (product.value?.seoDescription || product.value?.description)?.replace(/\s+/g, ' ').trim()
+  const p = product.value
   return {
-    title: product.value?.seoTitle?.trim()
-      ? product.value.seoTitle.trim()
-      : name
-        ? fitTitle(name)
-        : 'Produk | Fortu Digital',
-    description: desc
-      ? trimTo(desc, 155)
-      : name
-        ? `Spesifikasi, fitur, dan informasi pemesanan ${name} dari Fortu Digital.`
-        : undefined,
+    ...(p?.name ? productMeta(p) : { title: 'Produk | Fortu Digital' }),
     image: productImageUrl.value,
-    noindex: product.value?.noIndex === true || (!!error.value && !product.value),
+    noindex: p?.noIndex === true || (!!error.value && !p),
   }
 })
 

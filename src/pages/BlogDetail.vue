@@ -175,7 +175,7 @@
 import { focalStyle, ogImageUrl } from '@/utils/image'
 import { postCoverUrl } from '@/utils/blog'
 import { useSeo } from '@/composables/useSeo'
-import { fitTitle, trimTo } from '@/utils/seo'
+import { postMeta } from '@/utils/seo'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { breadcrumbs, blogPostingSchema } from '@/utils/structuredData'
 import { ref, computed, onMounted, watch } from 'vue'
@@ -276,8 +276,7 @@ watch(
 useSeo(() => {
   const p = post.value
   return {
-    title: p ? (p.seoTitle?.trim() || fitTitle(p.title)) : 'Blog | Fortu Digital',
-    description: p ? trimTo((p.seoDescription || p.excerpt || '').trim(), 155) || undefined : undefined,
+    ...(p ? postMeta(p) : { title: 'Blog | Fortu Digital' }),
     image: shareImageUrl.value ?? coverImageUrl.value ?? undefined,
     type: 'article',
     noindex: p?.noIndex === true || (!!error.value && !p),
