@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLIENTS } from './clients.mjs'
+import { CLIENTS, NEW_CLIENTS } from './clients.mjs'
 import { buildCaseStudyDoc } from './buildDoc.mjs'
 
 const roxy = CLIENTS.find((c) => c.slug === 'apotek-roxy')
@@ -45,12 +45,23 @@ describe('buildCaseStudyDoc', () => {
   })
 
   it('stays within the schema limits for every client', () => {
-    for (const c of CLIENTS) {
+    for (const c of [...CLIENTS, ...NEW_CLIENTS]) {
       const d = buildCaseStudyDoc(c, 'image-x-1-jpg', [])
       expect(d.headline.length).toBeLessThanOrEqual(110)
       expect(d.summary.length).toBeLessThanOrEqual(280)
       expect(d.seoTitle.length).toBeLessThanOrEqual(60)
       expect(d.seoDescription.length).toBeLessThanOrEqual(155)
+    }
+  })
+
+  it('new clients: hero is one of the listed photos, slugs are unique, and the product is named', () => {
+    const slugs = [...CLIENTS, ...NEW_CLIENTS].map((c) => c.slug)
+    expect(new Set(slugs).size).toBe(slugs.length)
+    for (const c of NEW_CLIENTS) {
+      expect(c.files).toContain(c.hero)
+      const d = buildCaseStudyDoc(c, 'image-x-1-jpg', [])
+      expect(d.productsUsed.length).toBeGreaterThan(0)
+      expect(d.coverImage.alt).not.toContain('instalasi')
     }
   })
 })
