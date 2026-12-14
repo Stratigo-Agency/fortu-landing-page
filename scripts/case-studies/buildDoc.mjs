@@ -11,20 +11,21 @@ const seoTitle = (name) => {
  * coverRef / galleryRefs are Sanity image asset ids ("image-...").
  */
 export function buildCaseStudyDoc(client, coverRef, galleryRefs) {
-  const alt = `Tim Fortu Digital saat instalasi di ${client.name}`
+  const alt = client.alt ?? `Tim Fortu Digital saat instalasi di ${client.name}`
   return {
     _id: `caseStudy-${client.slug}`,
     _type: 'caseStudy',
     status: 'published',
-    featured: false,
+    featured: client.featured ?? false,
     order: client.order,
     clientName: client.name,
     slug: { _type: 'slug', current: client.slug },
     ...(client.industry ? { industry: client.industry } : {}),
     ...(client.location ? { location: client.location } : {}),
-    projectType: 'Instalasi digital signage',
-    headline: `Instalasi digital signage di ${client.name}`,
-    summary: `Fortu Digital memasang digital signage di ${client.name}.`,
+    ...(client.productsUsed ? { productsUsed: client.productsUsed } : {}),
+    projectType: client.projectType ?? 'Instalasi digital signage',
+    headline: client.headline ?? `Instalasi digital signage di ${client.name}`,
+    summary: client.summary ?? `Fortu Digital memasang digital signage di ${client.name}.`,
     coverImage: image(coverRef, alt),
     gallery: galleryRefs.map((ref, i) => ({ ...image(ref, alt), _key: `g${i + 1}` })),
     seoTitle: seoTitle(client.name),

@@ -14,13 +14,15 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {getCliClient} from 'sanity/cli'
-import {CLIENTS} from '../../scripts/case-studies/clients.mjs'
+import {CLIENTS, NEW_CLIENTS} from '../../scripts/case-studies/clients.mjs'
 import {heroFirst, sortPhotos} from '../../scripts/case-studies/photos.mjs'
 import {buildCaseStudyDoc} from '../../scripts/case-studies/buildDoc.mjs'
 
 const args = process.argv.slice(2)
 const dataset = args[args.indexOf('--dataset') + 1]
 const dryRun = args.includes('--dry-run')
+// `--batch new` adds the six clients of 14 Dec 2026 (edited photos in JADI/); default is the first seven.
+const batchNew = args.includes('--batch') && args[args.indexOf('--batch') + 1] === 'new'
 if (!['staging', 'production'].includes(dataset)) {
   console.error('Pass --dataset staging or --dataset production')
   process.exit(1)
@@ -41,10 +43,10 @@ console.log(`[${dataset}] connected, ${existing} case studies today${dryRun ? ' 
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'case-studies-'))
 try {
-  for (const c of CLIENTS) {
-    const dir = path.join(photosDir, c.folder)
+  for (const c of batchNew ? NEW_CLIENTS : CLIENTS) {
+    const dir = batchNew ? path.join(os.homedir(), 'Downloads', c.folder, 'JADI') : path.join(photosDir, c.folder)
     // The hero (installed product, not technicians) goes first: it is the cover and the header photo.
-    const photos = heroFirst(sortPhotos(fs.readdirSync(dir)), c.hero)
+    const photos = heroFirst(c.files ?? sortPhotos(fs.readdirSync(dir)), c.hero)
     if (!photos.length) throw new Error(`No photos in ${dir}`)
     console.log(`${c.name}: ${photos.length} photos, cover ${photos[0]}`)
     if (dryRun) continue
