@@ -130,6 +130,11 @@
                 Kontak
               </RouterLink>
             </li>
+            <li>
+              <RouterLink to="/hubungi" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
+                Chat Tim Sales
+              </RouterLink>
+            </li>
           </ul>
           <p class="text-fortu-off-white font-medium mt-8 mb-3 text-sm">Wilayah layanan</p>
           <RouterLink to="/bali" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
@@ -206,8 +211,9 @@
           <p class="text-fortu-light text-sm">
             © {{ currentYear }} {{ settings?.companyName || 'FORTU DIGITAL' }}. Hak cipta dilindungi.
           </p>
-          <div class="flex gap-6">
-          </div>
+          <RouterLink to="/privacy" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
+            Kebijakan Privasi
+          </RouterLink>
         </div>
       </div>
     </div>
