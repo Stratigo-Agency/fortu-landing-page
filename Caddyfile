@@ -1,0 +1,96 @@
+# The web server of fortu.co.id. Railway (Railpack) builds the site and serves dist/ with this file instead of its own
+# default, which answered every unknown address with the home page and sent no cache or security headers.
+# Test it with scripts/check-server.mjs before changing it: a mistake here takes the whole site down.
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	log {
+		format json
+	}
+
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	root * {$SITE_ROOT:/app/dist}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"
+		-Server
+	}
+
+	# Railway's own addresses are copies of the site: open to us, not to Google
+	@copy host *.up.railway.app
+	header @copy X-Robots-Tag "noindex"
+
+	# One address per page: no www, no trailing slash, no .html. The query string (gclid, utm_...) is kept.
+	@www host www.fortu.co.id
+	redir @www https://fortu.co.id{uri} 301
+
+	redir /index.html / 301
+
+	@html path_regexp html ^/([^/\\].*)\.html$
+	redir @html /{re.html.1}{http.request.uri.prefixed_query} 301
+
+	@slash path_regexp slash ^/([^/\\].*?)/+$
+	redir @slash /{re.slash.1}{http.request.uri.prefixed_query} 301
+
+	# The per-product Bali pages were merged into /bali
+	@bali path /bali/smartboard /bali/digital-signage /bali/videotron
+	redir @bali /bali{http.request.uri.prefixed_query} 301
+
+	# For Railway's health check. In a handle of its own: Caddy runs handle before respond, so the 404 below would win
+	handle /health {
+		respond 200
+	}
+
+	# 1. A file or a built page
+	@found {
+		not path /_app
+		file {
+			try_files {path} {path}.html
+		}
+	}
+	handle @found {
+		@assets path /assets/*
+		@media path /clients/* /media/* /products/*.* /services/* *.png *.jpg *.svg *.ico *.webmanifest
+		@page not path /assets/* /clients/* /media/* /products/*.* /services/* *.png *.jpg *.svg *.ico *.webmanifest
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header @media Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+		header @page Cache-Control "public, max-age=0, must-revalidate"
+		try_files {path} {path}.html
+		file_server
+	}
+
+	# 2. Possibly a product, article or case study published after the last build: the app looks it up in Sanity, and
+	#    marks the page noindex when it does not exist
+	@new path_regexp ^/(products|blog|studi-kasus)/[^/.]+$
+	handle @new {
+		header Cache-Control "no-store"
+		rewrite * /_app.html
+		file_server
+	}
+
+	# 3. Everything else does not exist: the app shows "Halaman tidak ditemukan", with a real 404
+	handle {
+		header Cache-Control "no-store"
+		rewrite * /_app.html
+		file_server {
+			status 404
+		}
+	}
+}

@@ -76,7 +76,7 @@ Output will be in the `dist` folder.
    - `VITE_SANITY_PROJECT_ID` = `mb1o2t9p`
    - `VITE_SANITY_DATASET` = `production`
    - `VITE_SANITY_API_VERSION` = `2024-01-01`
-4. Deploy. Railway detects Vite, runs `npm run build`, and serves `dist` with its built-in Caddy server (SPA fallback to `index.html` included, no start script needed)
+4. Deploy. Railway detects Vite, runs `npm run build`, and serves `dist` with Caddy, using the `Caddyfile` in this repo (redirects, 404, cache and security headers; no start script needed). Do not switch the service to Railway's "Website" type without moving those rules: that type does not read `Caddyfile`
 5. Settings > Networking: generate a domain and/or add a custom domain
 
 ---
