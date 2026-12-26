@@ -53,6 +53,9 @@
 	@bali path /bali/smartboard /bali/digital-signage /bali/videotron
 	redir @bali /bali{http.request.uri.prefixed_query} 301
 
+	# The home page by its file name: the matcher below only finds files, and "/" is a folder
+	rewrite / /index.html
+
 	# For Railway's health check. In a handle of its own: Caddy runs handle before respond, so the 404 below would win
 	handle /health {
 		respond 200
