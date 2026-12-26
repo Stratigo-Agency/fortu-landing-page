@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { focalStyle, buildImageUrl } from '@/utils/image'
 import { ref, onMounted, computed } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
-import { HERO_QUERY, SITE_SETTINGS_QUERY, type Hero, type Office } from '@/sanity/queries'
+import { useSanityQuery } from '@/composables/useSanityQuery'
+import { HERO_QUERY, SITE_SETTINGS_QUERY, type Hero, type SiteSettings } from '@/sanity/queries'
 import { getOffices, safeUrl } from '@/utils/offices'
+import { allowsAutoplay } from '@/utils/autoplay'
 import Button from '@/reusables/Button.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 
-const hero = ref<Hero | null>(null)
-const offices = ref<Office[]>([])
+const { data: hero, loading } = useSanityQuery<Hero | null>(HERO_QUERY, { label: 'hero content' })
+const { data: settings } = useSanityQuery<SiteSettings | null>(SITE_SETTINGS_QUERY, { label: 'site settings' })
 
 // Office locations under the description: Medan, Jakarta, Bali (then any others), from Sanity
 const LOCATION_ORDER = ['medan', 'jakarta', 'bali']
 const locations = computed(() =>
-  offices.value
+  [...getOffices(settings.value)]
     .filter((o) => o.city)
     .sort((a, b) => {
       const ia = LOCATION_ORDER.indexOf(a.city.toLowerCase())
@@ -21,7 +22,6 @@ const locations = computed(() =>
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
     }),
 )
-const loading = ref(true)
 
 const heroVideoUrl = computed(() => {
   if (hero.value?.backgroundVideo?.asset?.url) {
@@ -43,12 +43,10 @@ const heroPosterUrl = computed(() => {
   }
 })
 
-const reduceMotion =
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const saveData =
-  typeof navigator !== 'undefined' &&
-  !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-const playVideo = computed(() => !!heroVideoUrl.value && !reduceMotion && !saveData)
+// The built HTML has the still; the video takes over once we know the visitor's preferences
+const mayPlay = ref(false)
+onMounted(() => (mayPlay.value = allowsAutoplay()))
+const playVideo = computed(() => !!heroVideoUrl.value && mayPlay.value)
 
 const heroImageUrl = computed(() => {
   if (hero.value?.backgroundImage?.asset) {
@@ -68,21 +66,6 @@ const heroAlignment = computed(() => {
 })
 
 // The still (poster or image) is the LCP element; its preload starts in the router (utils/heroPrefetch)
-
-onMounted(async () => {
-  try {
-    const [heroData, settings] = await Promise.all([
-      fetchSanity(HERO_QUERY),
-      fetchSanity(SITE_SETTINGS_QUERY).catch(() => null),
-    ])
-    hero.value = heroData
-    offices.value = [...getOffices(settings)]
-  } catch (e) {
-    console.error('Failed to fetch hero content:', e)
-  } finally {
-    loading.value = false
-  }
-})
 </script>
 
 <template>

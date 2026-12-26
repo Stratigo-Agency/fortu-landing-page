@@ -132,15 +132,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, watchEffect } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { PRODUCT_SLIDES_QUERY, type ProductSlide } from '@/sanity/queries'
 import { focalStyle, responsiveImage } from '@/utils/image'
 import Button from '@/reusables/Button.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 import SliderControls from '@/reusables/SliderControls.vue'
 
-const productSlides = ref<ProductSlide[]>([])
-const loading = ref(true)
+const { data: productSlides, loading } = useSanityQuery<ProductSlide[]>(PRODUCT_SLIDES_QUERY, { initial: [], label: 'product slides' })
 const currentIndex = ref(0)
 const tabsEl = ref<HTMLElement | null>(null)
 
@@ -200,6 +199,7 @@ const prevSlide = () =>
 // Preload the first slide image (likely LCP)
 let preloadLink: HTMLLinkElement | null = null
 watchEffect(() => {
+  if (import.meta.env.SSR) return
   const first = productSlides.value[0]
   const img = first && image(first, 0)
   if (!img || preloadLink) return
@@ -213,16 +213,8 @@ watchEffect(() => {
   document.head.appendChild(preloadLink)
 })
 
-onMounted(async () => {
-  try {
-    productSlides.value = await fetchSanity(PRODUCT_SLIDES_QUERY)
-    start()
-  } catch (e) {
-    console.error('Failed to fetch product slides:', e)
-  } finally {
-    loading.value = false
-  }
-})
+onMounted(start)
+watch(productSlides, start)
 
 onUnmounted(() => {
   stop()

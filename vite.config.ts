@@ -39,7 +39,7 @@ function noIndexPlugin(): Plugin {
 // Which Fortu CRM the tracked WhatsApp links go to when VITE_CRM_URL is not set (src/config/contact.ts):
 // production only for a production build of anything but the `staging` branch; staging, `vite` dev and tests
 // use the staging CRM, so test clicks never reach the production CRM.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isSsrBuild }) => ({
   define: {
     __FORTU_PRODUCTION_BUILD__: JSON.stringify(mode === 'production' && process.env.RAILWAY_GIT_BRANCH !== 'staging'),
   },
@@ -50,8 +50,10 @@ export default defineConfig(({ mode }) => ({
     }
   },
   build: {
+    // One stylesheet, linked from every page: the built HTML is styled before any JavaScript runs
+    cssCodeSplit: false,
     rollupOptions: {
-      output: {
+      output: isSsrBuild ? {} : {
         manualChunks: {
           // Separate vendor chunks for better caching
           'vue-vendor': ['vue', 'vue-router'],

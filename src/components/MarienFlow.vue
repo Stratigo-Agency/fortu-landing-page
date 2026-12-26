@@ -156,12 +156,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { ref, computed } from 'vue'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { CMS_DEMO_QUERY, type CMSDemo } from '@/sanity/queries'
 import { useFitScale } from '@/composables/useFitScale'
 
-const cmsDemo = ref<CMSDemo | null>(null)
+const { data: cmsDemo } = useSanityQuery<CMSDemo | null>(CMS_DEMO_QUERY, { label: 'Marien flow content' })
 
 const DEFAULT_PRODUCTS = [
   'Digital Signage',
@@ -225,14 +225,6 @@ const iconFor = (name: string) => {
     return 'M8 3h8v14H8zM12 17v4M8 21h8'
   return 'M3 5h18v11H3zM8 20h8M12 16v4'
 }
-
-onMounted(async () => {
-  try {
-    cmsDemo.value = await fetchSanity(CMS_DEMO_QUERY)
-  } catch (e) {
-    console.error('Failed to fetch Marien flow content:', e)
-  }
-})
 </script>
 
 <style scoped>

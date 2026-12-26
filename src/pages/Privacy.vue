@@ -137,7 +137,7 @@
         </section>
 
         <section class="text-sm text-fortu-medium">
-          <p>Terakhir diperbarui: {{ new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
+          <p>Terakhir diperbarui: 16 November 2026</p>
         </section>
       </div>
     </div>

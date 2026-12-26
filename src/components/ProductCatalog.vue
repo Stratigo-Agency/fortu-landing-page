@@ -20,7 +20,7 @@
 
     <!-- Error State -->
     <div v-else-if="error" class="text-center py-20 text-red-500">
-      {{ error }}
+      Produk tidak dapat dimuat. Coba lagi nanti.
     </div>
 
     <!-- Empty State -->
@@ -28,8 +28,9 @@
       Produk belum tersedia.
     </div>
 
+    <template v-else>
     <!-- Mobile: 2-column grid so every product is visible without swiping -->
-    <section v-else-if="isMobile" class="px-4 overflow-hidden">
+    <section v-if="isMobile !== false" class="px-4 overflow-hidden md:hidden">
       <h2 class="text-3xl font-medium mb-8 tracking-tight text-fortu-dark">Produk Kami</h2>
       <ul class="grid grid-cols-2 gap-3">
         <li v-for="(image, index) in productImages" :key="image.slug">
@@ -54,7 +55,8 @@
 
     <!-- Desktop / tablet: products carousel -->
     <ImageCarousel
-      v-else
+      v-if="!isMobile"
+      class="hidden md:block"
       :images="productImages"
       :clickable="true"
       heading="Produk Kami"
@@ -62,6 +64,7 @@
       mode="light"
       @image-click="handleProductClick"
     />
+    </template>
   </div>
 </template>
 
@@ -69,23 +72,28 @@
 import { buildImageUrl } from '@/utils/image'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { fetchSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { PRODUCTS_QUERY, type Product } from '@/sanity/queries'
 import ImageCarousel from '@/components/ImageCarousel.vue'
 import SkeletonImage from '@/reusables/SkeletonImage.vue'
 
 const router = useRouter()
 const route = useRoute()
-const products = ref<Product[]>([])
-const loading = ref(true)
-const error = ref<string | null>(null)
+const { data: products, loading, error } = useSanityQuery<Product[]>(PRODUCTS_QUERY, { initial: [], label: 'products' })
 
-// Phones get the grid; the carousel stays for tablet and desktop
-const mobileQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)') : null
-const isMobile = ref(mobileQuery?.matches ?? false)
+// Phones get the grid; the carousel stays for tablet and desktop. The built HTML has both (CSS shows the right one);
+// once the screen size is known only that one stays.
+const isMobile = ref<boolean | null>(null)
+let mobileQuery: MediaQueryList | null = null
 const syncMobile = () => {
-  isMobile.value = mobileQuery?.matches ?? false
+  isMobile.value = mobileQuery!.matches
 }
+onMounted(() => {
+  mobileQuery = window.matchMedia('(max-width: 767px)')
+  syncMobile()
+  mobileQuery.addEventListener('change', syncMobile)
+})
+onBeforeUnmount(() => mobileQuery?.removeEventListener('change', syncMobile))
 
 const emit = defineEmits<{
   (e: 'product-click', slug: string): void
@@ -94,18 +102,7 @@ const emit = defineEmits<{
 
 const getProductImage = (product: Product): string | undefined => {
   const firstImage = product.images?.[0]
-  if (firstImage?.asset) {
-    if (firstImage.asset.url) {
-      return firstImage.asset.url
-    }
-    try {
-      // Pass the full image object (not just asset) to preserve hotspot and crop
-      return buildImageUrl(firstImage, { width: 600, height: 600 }) ?? undefined
-    } catch {
-      return undefined
-    }
-  }
-  return undefined
+  return (firstImage?.asset && buildImageUrl(firstImage, { width: 760 })) || undefined
 }
 
 const productImages = computed(() => {
@@ -134,19 +131,4 @@ const handleProductClick = (index: number) => {
     }
   }
 }
-
-onMounted(async () => {
-  mobileQuery?.addEventListener('change', syncMobile)
-  try {
-    products.value = await fetchSanity(PRODUCTS_QUERY)
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Produk tidak dapat dimuat. Coba lagi nanti.'
-  } finally {
-    loading.value = false
-  }
-})
-
-onBeforeUnmount(() => {
-  mobileQuery?.removeEventListener('change', syncMobile)
-})
 </script>

@@ -143,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import type { Office } from '@/sanity/queries'
 import { safeUrl, safeEmbedUrl, formatHours, officePhone } from '@/utils/offices'
 
@@ -157,7 +157,8 @@ const consent = () => {
     return false
   }
 }
-const mapLoaded = ref(consent())
+const mapLoaded = ref(false)
+onMounted(() => (mapLoaded.value = consent()))
 
 const current = computed(() => props.offices[active.value])
 const embedUrl = computed(() => safeEmbedUrl(current.value?.mapsEmbed))

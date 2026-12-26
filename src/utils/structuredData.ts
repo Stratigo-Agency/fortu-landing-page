@@ -112,6 +112,9 @@ export function breadcrumbs(items: { name: string; path: string }[]) {
   }
 }
 
+/** Our company as the author or publisher of a page (same node as in organizationGraph). */
+const US = { '@type': 'Organization', '@id': ORG_ID, name: SITE_NAME, url: SITE_URL + '/' }
+
 /** Price is only emitted when it is actually published in Sanity. */
 export function productSchema(p: Product | null, imageUrls: string[]) {
   if (!p) return null
@@ -158,27 +161,28 @@ export function faqSchema(f: FAQ | null) {
 export function blogPostingSchema(p: BlogPost | null, imageUrl?: string) {
   if (!p) return null
   const url = abs(`/blog/${p.slug.current}`)
+  // Media coverage pages are our own summary of someone else's article: we wrote the page, the article is its source
   const coverage = p.isMediaCoverage === true
   const sourceUrl = coverage && p.sourceUrl && /^https?:\/\//i.test(p.sourceUrl) ? p.sourceUrl : undefined
   return compact({
     '@context': 'https://schema.org',
-    '@type': coverage ? 'NewsArticle' : 'BlogPosting',
+    '@type': 'BlogPosting',
     headline: p.title,
     description: p.seoDescription || p.excerpt || undefined,
     image: imageUrl ? [imageUrl] : undefined,
-    // media coverage: original publication date and publisher of the source article
-    datePublished: (coverage && p.sourcePublishedAt) || p.publishedAt,
+    datePublished: p.publishedAt,
     dateModified: p.updatedAt || p.publishedAt,
-    author:
-      coverage && p.sourceAuthor
-        ? { '@type': 'Person', name: p.sourceAuthor }
-        : p.author
-          ? { '@type': 'Person', name: p.author }
-          : { '@id': ORG_ID },
-    publisher: { '@id': ORG_ID },
-    sourceOrganization:
-      coverage && p.sourceName ? { '@type': 'Organization', name: p.sourceName } : undefined,
-    isBasedOn: sourceUrl,
+    author: p.author && p.author.trim().toLowerCase() !== SITE_NAME.toLowerCase() ? { '@type': 'Person', name: p.author } : US,
+    publisher: US,
+    isBasedOn: sourceUrl
+      ? compact({
+          '@type': 'NewsArticle',
+          url: sourceUrl,
+          datePublished: p.sourcePublishedAt,
+          author: p.sourceAuthor ? { '@type': 'Person', name: p.sourceAuthor } : undefined,
+          publisher: p.sourceName ? { '@type': 'Organization', name: p.sourceName } : undefined,
+        })
+      : undefined,
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     url,
     inLanguage: 'id-ID',
@@ -197,8 +201,8 @@ export function caseStudySchema(c: CaseStudy | null, imageUrl?: string) {
     image: imageUrl ? [imageUrl] : undefined,
     about: { '@type': 'Organization', name: c.clientName },
     dateModified: c.updatedAt,
-    author: { '@id': ORG_ID },
-    publisher: { '@id': ORG_ID },
+    author: US,
+    publisher: US,
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     url,
     inLanguage: 'id-ID',

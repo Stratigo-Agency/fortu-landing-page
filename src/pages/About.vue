@@ -64,8 +64,8 @@
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
 import { PAGE_SEO } from '@/config/pageSeo'
-import { ref, onMounted } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { computed } from 'vue'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { ABOUT_PAGE_QUERY, INSTALL_SHOWCASE_QUERY, type AboutPage, type InstallShowcase as InstallShowcaseData } from '@/sanity/queries'
 import PageHero from '@/components/PageHero.vue'
 import UseCaseSection from '@/components/UseCaseSection.vue'
@@ -73,9 +73,10 @@ import InstallShowcase from '@/components/InstallShowcase.vue'
 import CTA from '@/components/CTA.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 
-const aboutContent = ref<AboutPage | null>(null)
-const showcase = ref<InstallShowcaseData | null>(null)
-const loading = ref(true)
+const { data: aboutContent, loading: aboutLoading } = useSanityQuery<AboutPage | null>(ABOUT_PAGE_QUERY, { label: 'about page content' })
+const { data: install, loading: installLoading } = useSanityQuery<InstallShowcaseData | null>(INSTALL_SHOWCASE_QUERY, { label: 'install showcase' })
+const showcase = computed(() => (install.value?.steps?.length ? install.value : null))
+const loading = computed(() => aboutLoading.value || installLoading.value)
 
 // Default content fallback
 const defaultContent = {
@@ -91,21 +92,6 @@ const defaultContent = {
     description: 'Menjadi solusi bagi bisnis dalam berkomunikasi dan beriklan melalui pengalaman visual yang interaktif, elegan, berdampak, serta memberikan layanan aftersales yang responsif dan terpercaya di seluruh Indonesia.'
   }
 }
-
-onMounted(async () => {
-  try {
-    const [about, install] = await Promise.all([
-      fetchSanity(ABOUT_PAGE_QUERY),
-      fetchSanity(INSTALL_SHOWCASE_QUERY).catch(() => null),
-    ])
-    aboutContent.value = about
-    showcase.value = install?.steps?.length ? install : null
-  } catch (e) {
-    console.error('Failed to fetch about page content:', e)
-  } finally {
-    loading.value = false
-  }
-})
 
 usePageSeo('about', PAGE_SEO['about'])
 </script>

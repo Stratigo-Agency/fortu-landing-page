@@ -100,8 +100,8 @@
 </style>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watchEffect, onUnmounted } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { computed, watchEffect, onUnmounted } from 'vue'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { PAGE_HERO_QUERY, type PageHero } from '@/sanity/queries'
 import { focalStyle, responsiveImage } from '@/utils/image'
 
@@ -115,8 +115,10 @@ const props = defineProps<{
 
 const align = computed(() => props.alignment ?? pageHero.value?.alignment)
 
-const pageHero = ref<PageHero | null>(null)
-const loading = ref(true)
+const { data: pageHero, loading } = useSanityQuery<PageHero | null>(PAGE_HERO_QUERY, {
+  params: { pageName: props.pageName },
+  label: 'page hero',
+})
 
 const heroVideoUrl = computed(() => {
   if (pageHero.value?.backgroundVideo?.asset?.url) {
@@ -134,6 +136,7 @@ const heroImage = computed(() =>
 let preloadLink: HTMLLinkElement | null = null
 
 watchEffect(() => {
+  if (import.meta.env.SSR) return
   const videoUrl = heroVideoUrl.value
 
   if (preloadLink && preloadLink.parentNode) {
@@ -154,16 +157,6 @@ watchEffect(() => {
 onUnmounted(() => {
   if (preloadLink && preloadLink.parentNode) {
     preloadLink.parentNode.removeChild(preloadLink)
-  }
-})
-
-onMounted(async () => {
-  try {
-    pageHero.value = await fetchSanity(PAGE_HERO_QUERY, { pageName: props.pageName })
-  } catch (e) {
-    console.error('Failed to fetch page hero:', e)
-  } finally {
-    loading.value = false
   }
 })
 </script>

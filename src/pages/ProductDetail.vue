@@ -109,9 +109,9 @@ import { productMeta } from '@/utils/seo'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { breadcrumbs, productSchema } from '@/utils/structuredData'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, toRaw, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchSanity } from '@/sanity/fetch'
+import { fetchSanity, peekSanity } from '@/sanity/fetch'
 import { PRODUCT_BY_SLUG_QUERY, type Product, type ProductVariant } from '@/sanity/queries'
 import Button from '@/reusables/Button.vue'
 import CompareIcon from '@/components/CompareIcon.vue'
@@ -124,10 +124,13 @@ import { sizeKey } from '@/utils/size'
 import CTA from '@/components/CTA.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 const route = useRoute()
-const product = ref<Product | null>(null)
-const loading = ref(true)
+// First render: the product is already there on a page rendered by the build (or one opened before)
+const known = peekSanity<Product | null>(PRODUCT_BY_SLUG_QUERY, { slug: String(route.params.slug) })
+const firstVariant = (p?: Product | null) => (p?.hasVariants && p.variants?.[0]) || null
+const product = ref<Product | null>(known ?? null)
+const loading = ref(!known)
 const error = ref<string | null>(null)
-const selectedVariant = ref<ProductVariant | null>(null)
+const selectedVariant = ref<ProductVariant | null>(firstVariant(known))
 
 const carouselImages = computed(() => {
   const images: { url: string; alt?: string }[] = []
@@ -235,13 +238,17 @@ watch(() => route.params.slug, async (newSlug) => {
 })
 
 const fetchProduct = async (slug: string) => {
-  loading.value = true
+  if (product.value?.slug.current !== slug) loading.value = true
   error.value = null
   
   try {
     const productData = await fetchSanity(PRODUCT_BY_SLUG_QUERY, { slug })
     
+    // Same product as on screen: keep the size the visitor may have picked meanwhile
+    if (productData && toRaw(product.value) === productData) return
+
     if (!productData) {
+      product.value = null
       error.value = 'Produk yang Anda cari tidak tersedia.'
       return
     }
@@ -249,10 +256,8 @@ const fetchProduct = async (slug: string) => {
     product.value = productData
     
     // Auto-select first variant, unless the link asked for a size (?ukuran=65 from the header menu)
-    if (productData.hasVariants && productData.variants && productData.variants.length > 0) {
-      selectedVariant.value = productData.variants[0]
-      selectVariantFromQuery()
-    }
+    selectedVariant.value = firstVariant(productData)
+    selectVariantFromQuery()
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Produk tidak dapat dimuat. Coba lagi nanti.'
   } finally {
@@ -261,10 +266,9 @@ const fetchProduct = async (slug: string) => {
 }
 
 onMounted(() => {
-  const slug = route.params.slug as string
-  if (slug) {
-    fetchProduct(slug)
-  }
+  selectVariantFromQuery()
+  trackView()
+  fetchProduct(route.params.slug as string)
 })
 
 const productImageUrl = computed(() => {
@@ -285,18 +289,16 @@ useSeo(() => {
 })
 
 const { trackEvent } = useAnalytics()
-watch(
-  () => product.value?._id,
-  (id) => {
-    if (id) {
-      trackEvent('view_product', {
-        product_name: product.value?.name,
-        product_slug: product.value?.slug.current,
-        page_path: route.path,
-      })
-    }
-  },
-)
+// Once per product: on mount when it is already there, else when it arrives
+const trackView = () => {
+  if (!product.value) return
+  trackEvent('view_product', {
+    product_name: product.value.name,
+    product_slug: product.value.slug.current,
+    page_path: route.path,
+  })
+}
+watch(() => product.value?._id, trackView)
 
 useJsonLd('product', () =>
   productSchema(

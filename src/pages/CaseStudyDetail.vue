@@ -138,7 +138,7 @@ import { useSectionCopy } from '@/composables/useSectionCopy'
 import { focalStyle } from '@/utils/image'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { fetchSanity } from '@/sanity/fetch'
+import { fetchSanity, peekSanity } from '@/sanity/fetch'
 import { CASE_STUDY_BY_SLUG_QUERY, CASE_STUDIES_QUERY, type CaseStudy, type CaseStudyListItem } from '@/sanity/queries'
 import { logoSrc, imageUrl } from '@/utils/caseStudy'
 import { useSeo } from '@/composables/useSeo'
@@ -153,9 +153,17 @@ import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 const copy = useSectionCopy()
 
 const route = useRoute()
-const study = ref<CaseStudy | null>(null)
-const others = ref<CaseStudyListItem[]>([])
-const loading = ref(true)
+const slugOf = () => String(route.params.slug)
+// Other published stories, for "Jelajahi studi kasus lainnya"
+const pickOthers = (all: CaseStudyListItem[], slug: string) =>
+  all.filter((c) => c.status === 'published' && c.slug.current !== slug).slice(0, 4)
+// First render: the story is already there on a page rendered by the build (or one opened before)
+const known = peekSanity<CaseStudy | null>(CASE_STUDY_BY_SLUG_QUERY, { slug: slugOf() })
+const study = ref<CaseStudy | null>(known ?? null)
+const others = ref<CaseStudyListItem[]>(
+  pickOthers((known && peekSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY)) || [], slugOf()),
+)
+const loading = ref(!known)
 const { openChooser } = useContactChooser()
 
 const logo = computed(() => logoSrc(study.value?.logoKey))
@@ -230,11 +238,9 @@ useJsonLd('breadcrumb', () =>
     : null,
 )
 
-// Other published stories, for "Jelajahi studi kasus lainnya"
 const loadOthers = async (slug: string) => {
   try {
-    const all = (await fetchSanity(CASE_STUDIES_QUERY)) as CaseStudyListItem[]
-    others.value = all.filter((c) => c.status === 'published' && c.slug.current !== slug).slice(0, 4)
+    others.value = pickOthers(await fetchSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY), slug)
   } catch (e) {
     console.error('Failed to fetch other case studies:', e)
     others.value = []
@@ -242,7 +248,7 @@ const loadOthers = async (slug: string) => {
 }
 
 const load = async (slug: string) => {
-  loading.value = true
+  if (study.value?.slug.current !== slug) loading.value = true
   try {
     study.value = (await fetchSanity(CASE_STUDY_BY_SLUG_QUERY, { slug })) as CaseStudy | null
   } catch (e) {
@@ -254,7 +260,7 @@ const load = async (slug: string) => {
   if (study.value) loadOthers(slug)
 }
 
-onMounted(() => load(String(route.params.slug)))
+onMounted(() => load(slugOf()))
 watch(() => route.params.slug, (s) => s && load(String(s)))
 </script>
 

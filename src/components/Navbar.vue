@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/reusables/Button.vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { NAV_PRODUCTS_QUERY, type NavProduct } from '@/sanity/queries'
 import { FALLBACK_LIVE_SLUGS, NAV_LINKS, NAV_MENU, type MenuGroup, type MenuSize, type NavLink } from '@/config/nav'
 
@@ -19,9 +19,14 @@ const mobileOpenId = ref<string | null>(null)
 let closeTimer: ReturnType<typeof setTimeout> | null = null
 
 // Which product pages exist (Sanity). Until it answers, the products that already exist are treated as live.
-const liveSlugs = ref<Set<string>>(new Set(FALLBACK_LIVE_SLUGS))
+const { data: navProducts } = useSanityQuery<NavProduct[]>(NAV_PRODUCTS_QUERY, { label: 'menu products' })
+const liveSlugs = computed(() =>
+  navProducts.value
+    ? new Set(navProducts.value.filter((p) => p.status === 'active' && !p.hidden).map((p) => p.slug))
+    : new Set(FALLBACK_LIVE_SLUGS),
+)
 // Products switched off in Studio ("Tampilkan produk di website"): their menu entries disappear
-const hiddenSlugs = ref<Set<string>>(new Set())
+const hiddenSlugs = computed(() => new Set((navProducts.value || []).filter((p) => p.hidden).map((p) => p.slug)))
 
 const productSlug = (g: MenuGroup) => g.product ?? g.slug
 const menu = computed(() =>
@@ -116,19 +121,10 @@ watch(() => route.fullPath, () => {
   handleScroll()
 })
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('keydown', onKeydown)
   handleScroll() // Initial check
-  try {
-    const list = (await fetchSanity(NAV_PRODUCTS_QUERY)) as NavProduct[]
-    if (list) {
-      liveSlugs.value = new Set(list.filter((p) => p.status === 'active' && !p.hidden).map((p) => p.slug))
-      hiddenSlugs.value = new Set(list.filter((p) => p.hidden).map((p) => p.slug))
-    }
-  } catch (e) {
-    console.warn('Failed to fetch menu products, using defaults:', e)
-  }
 })
 
 onUnmounted(() => {
