@@ -316,7 +316,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { usePageSeo } from '@/composables/usePageSeo'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { useSanityQuery } from '@/composables/useSanityQuery'
@@ -333,6 +333,7 @@ import { regionJsonLd } from '@/utils/regionJsonLd'
 import { getOffices, officeTitle, safeEmbedUrl, safeUrl } from '@/utils/offices'
 import { buildSalesWhatsAppUrl } from '@/config/contact'
 import { buildImageUrl, focalStyle } from '@/utils/image'
+import { allowsAutoplay } from '@/utils/autoplay'
 import ClientCarousel from '@/components/ClientCarousel.vue'
 import SkeletonImage from '@/reusables/SkeletonImage.vue'
 
@@ -356,12 +357,9 @@ const { data: settings } = useSanityQuery<SiteSettings | null>(SITE_SETTINGS_QUE
 // when the visitor prefers less motion or saves data (same rules as components/Hero.vue).
 const heroVideoUrl = computed(() => hero.value?.backgroundVideo?.asset?.url ?? null)
 const heroMobileVideoUrl = computed(() => hero.value?.backgroundVideoMobile?.asset?.url ?? null)
-const reduceMotion =
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const saveData =
-  typeof navigator !== 'undefined' &&
-  !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-const playVideo = computed(() => !!heroVideoUrl.value && !reduceMotion && !saveData)
+const mayPlay = ref(false)
+onMounted(() => (mayPlay.value = allowsAutoplay()))
+const playVideo = computed(() => !!heroVideoUrl.value && mayPlay.value)
 const posterUrl = computed(() => {
   const poster = hero.value?.backgroundPoster ?? hero.value?.backgroundImage
   if (!poster?.asset) return null
@@ -396,7 +394,8 @@ const consent = () => {
     return false
   }
 }
-const mapLoaded = ref(consent())
+const mapLoaded = ref(false)
+onMounted(() => (mapLoaded.value = consent()))
 
 // One <script> per block, like the other pages (and scripts/check-seo.mjs expects one schema.org object per script)
 const jsonLd = computed(() => regionJsonLd(page, office.value))

@@ -68,7 +68,7 @@ import { useSectionCopy } from '@/composables/useSectionCopy'
 import SectionHeader from '@/reusables/SectionHeader.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
-import { fetchSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { CASE_STUDIES_QUERY, type CaseStudyListItem } from '@/sanity/queries'
 import { useScrollSlider } from '@/composables/useScrollSlider'
 import CaseStudyCard from '@/components/CaseStudyCard.vue'
@@ -81,7 +81,7 @@ const MAX_CARDS = 8
 // Time on each card (the same pace as the customer-stories slider on sanalabs.com)
 const AUTOPLAY_MS = 5000
 
-const studies = ref<CaseStudyListItem[]>([])
+const { data: studies } = useSanityQuery<CaseStudyListItem[]>(CASE_STUDIES_QUERY, { initial: [], label: 'case studies' })
 const shown = computed(() => {
   const picked = studies.value.filter((s) => s.featured)
   return (picked.length ? picked : studies.value).slice(0, MAX_CARDS)
@@ -141,15 +141,10 @@ watch(running, schedule)
 // A new card (whoever moved the slider) restarts the countdown
 watch(current, schedule)
 
-onMounted(async () => {
+onMounted(() => {
   if ('IntersectionObserver' in window && regionRef.value) {
     observer = new IntersectionObserver(([entry]) => (inView.value = entry.isIntersecting), { threshold: 0.25 })
     observer.observe(regionRef.value)
-  }
-  try {
-    studies.value = (await fetchSanity(CASE_STUDIES_QUERY)) as CaseStudyListItem[]
-  } catch (e) {
-    console.error('Failed to fetch case studies:', e)
   }
 })
 

@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
 import CookieBanner from '@/components/CookieBanner.vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { SITE_SETTINGS_QUERY, type SiteSettings } from '@/sanity/queries'
 import { useContactTracking } from '@/composables/useContactTracking'
 import { useContactChooser } from '@/composables/useContactChooser'
@@ -14,7 +14,10 @@ import { useRoute } from 'vue-router'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { organizationGraph } from '@/utils/structuredData'
 
-const siteSettings = ref<SiteSettings | null>(null)
+const { data: siteSettings } = useSanityQuery<SiteSettings | null>(SITE_SETTINGS_QUERY, { label: 'site settings' })
+// The dialogs are closed at first and live outside #app (Teleport), so they are not part of the built HTML
+const mounted = ref(false)
+onMounted(() => (mounted.value = true))
 useContactTracking()
 // every tracked WhatsApp link opens the short lead form first (MAR-232)
 useLeadGate()
@@ -24,14 +27,6 @@ const route = useRoute()
 useJsonLd('organization', () =>
   organizationGraph(siteSettings.value, route.path === '/' || route.path === '/contact'),
 )
-
-onMounted(async () => {
-  try {
-    siteSettings.value = await fetchSanity(SITE_SETTINGS_QUERY)
-  } catch (e) {
-    console.error('Failed to fetch site settings:', e)
-  }
-})
 </script>
 
 <template>
@@ -53,8 +48,10 @@ onMounted(async () => {
     <span class="contact-fab-label">Hubungi Kami</span>
   </button>
 
-  <ContactChooser />
-  <LeadFormDialog />
+  <template v-if="mounted">
+    <ContactChooser />
+    <LeadFormDialog />
+  </template>
 </template>
 
 <style>

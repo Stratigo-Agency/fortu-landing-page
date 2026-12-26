@@ -1,10 +1,11 @@
 import { buildImageUrl } from '@/utils/image'
 import type { BlogPostListItem } from '@/sanity/queries'
 
+/** Always the date in Jakarta, so the page built on a UTC server shows the same day as the visitor's browser. */
 export const formatDate = (date?: string) => {
   if (!date) return ''
   try {
-    return new Date(date).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })
+    return new Date(date).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' })
   } catch {
     return ''
   }

@@ -48,7 +48,7 @@
               size="sm" 
               :to="`/products/${image.slug}`"
             >
-              Lihat Detail Produk
+              Lihat Detail Produk<span v-if="image.caption" class="sr-only">&nbsp;{{ image.caption }}</span>
             </Button>
           </div>
         </div>

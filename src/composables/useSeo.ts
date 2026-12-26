@@ -54,6 +54,9 @@ const cleanPath = (path: string) => {
  * Pass a getter so it reacts to data that loads later (e.g. a product from Sanity).
  */
 export function useSeo(options: MaybeRefOrGetter<SeoOptions>) {
+  // The build writes the same head itself (scripts/sitemap-plugin.ts)
+  if (import.meta.env.SSR) return
+
   const route = useRoute()
 
   watchEffect(() => {

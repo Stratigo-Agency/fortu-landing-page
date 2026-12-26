@@ -1,5 +1,5 @@
 import { onMounted, ref, type Ref } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { fetchSanity, peekSanity } from '@/sanity/fetch'
 
 interface Options<T> {
   params?: Record<string, unknown>
@@ -10,7 +10,8 @@ interface Options<T> {
 }
 
 /**
- * Loads a Sanity query when the component mounts.
+ * Loads a Sanity query when the component mounts. The first render already has the data when it is known (a page
+ * rendered by the build, or a query answered before).
  * `data` keeps `initial` on failure, so a section simply renders nothing instead of breaking the page.
  */
 export function useSanityQuery<T>(
@@ -22,8 +23,9 @@ export function useSanityQuery<T>(
   options?: Options<T>,
 ): { data: Ref<T | null>; loading: Ref<boolean>; error: Ref<unknown> }
 export function useSanityQuery<T>(query: string, options: Options<T> = {}) {
-  const data = ref(options.initial ?? null) as Ref<T | null>
-  const loading = ref(true)
+  const known = peekSanity<T>(query, options.params)
+  const data = ref(known ?? options.initial ?? null) as Ref<T | null>
+  const loading = ref(known === undefined)
   const error = ref<unknown>(null)
 
   onMounted(async () => {

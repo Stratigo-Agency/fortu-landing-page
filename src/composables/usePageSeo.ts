@@ -1,5 +1,5 @@
 import { ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { fetchSanity, peekSanity } from '@/sanity/fetch'
 import { ogImageUrl } from '@/utils/image'
 import { PAGE_SEO_QUERY, type PageSeo } from '@/sanity/queries'
 import { useSeo, type SeoOptions } from '@/composables/useSeo'
@@ -31,7 +31,8 @@ export function usePageSeo(page: MaybeRefOrGetter<string>, defaults: MaybeRefOrG
   watch(
     () => toValue(page),
     (key) => {
-      override.value = null
+      override.value = peekSanity<PageSeo | null>(PAGE_SEO_QUERY, { page: key }) ?? null
+      if (import.meta.env.SSR) return
       // ignore a late answer for a page key the component has already left
       load(key).then((doc) => {
         if (toValue(page) === key) override.value = doc

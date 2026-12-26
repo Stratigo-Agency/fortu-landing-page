@@ -173,14 +173,14 @@
 
 <script setup lang="ts">
 import { focalStyle, ogImageUrl } from '@/utils/image'
-import { postCoverUrl } from '@/utils/blog'
+import { categoryLabel, formatDate, postCoverUrl } from '@/utils/blog'
 import { useSeo } from '@/composables/useSeo'
 import { postMeta } from '@/utils/seo'
 import { useJsonLd } from '@/composables/useJsonLd'
 import { breadcrumbs, blogPostingSchema } from '@/utils/structuredData'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { fetchSanity } from '@/sanity/fetch'
+import { fetchSanity, peekSanity } from '@/sanity/fetch'
 import {
   BLOG_POST_BY_SLUG_QUERY,
   RELATED_BLOG_POSTS_QUERY,
@@ -193,9 +193,14 @@ import PortableText from '@/components/PortableText.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 
 const route = useRoute()
-const post = ref<BlogPost | null>(null)
-const relatedPosts = ref<BlogPostListItem[]>([])
-const loading = ref(true)
+const slugOf = () => String(route.params.slug)
+// First render: the article is already there on a page rendered by the build (or one opened before)
+const known = peekSanity<BlogPost | null>(BLOG_POST_BY_SLUG_QUERY, { slug: slugOf() })
+const post = ref<BlogPost | null>(known ?? null)
+const relatedPosts = ref<BlogPostListItem[]>(
+  (known && peekSanity<BlogPostListItem[]>(RELATED_BLOG_POSTS_QUERY, { currentId: known._id })) || [],
+)
+const loading = ref(!known)
 const error = ref<string | null>(null)
 
 const coverImageUrl = computed(() => (post.value ? postCoverUrl(post.value, 1920) : null))
@@ -212,38 +217,17 @@ const shareImageUrl = computed(() => {
 
 const relatedImageUrl = (related: BlogPostListItem) => postCoverUrl(related, 800)
 
-const formatDate = (date: string) => {
-  if (!date) return ''
-  try {
-    return new Date(date).toLocaleDateString('id-ID', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  } catch {
-    return ''
-  }
-}
-
-const categoryLabel = (value: string) => {
-  const map: Record<string, string> = {
-    news: 'Berita',
-    tutorial: 'Tutorial',
-    product: 'Produk',
-    tips: 'Tips',
-    other: 'Lainnya',
-  }
-  return map[value] || value
-}
-
 const fetchPost = async (slug: string) => {
-  loading.value = true
   error.value = null
-  post.value = null
-  relatedPosts.value = []
+  if (post.value?.slug.current !== slug) {
+    loading.value = true
+    post.value = null
+    relatedPosts.value = []
+  }
   try {
     const data = (await fetchSanity(BLOG_POST_BY_SLUG_QUERY, { slug })) as BlogPost | null
     if (!data) {
+      post.value = null
       error.value = 'Artikel yang Anda cari tidak tersedia.'
       return
     }
@@ -259,10 +243,7 @@ const fetchPost = async (slug: string) => {
   }
 }
 
-onMounted(() => {
-  const slug = Array.isArray(route.params.slug) ? route.params.slug[0] : route.params.slug
-  if (slug) fetchPost(slug)
-})
+onMounted(() => fetchPost(slugOf()))
 
 watch(
   () => route.params.slug,

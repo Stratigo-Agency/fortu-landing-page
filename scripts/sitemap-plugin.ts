@@ -1,9 +1,11 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { loadEnv, type Plugin } from 'vite'
+import { pathToFileURL } from 'node:url'
+import { build, loadEnv, type Plugin } from 'vite'
 import imageUrlBuilder from '@sanity/image-url'
 import { PAGE_SEO, type PageKey } from '../src/config/pageSeo'
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, DEFAULT_SHARE_IMAGE } from '../src/config/seo'
+import type { RenderedPage } from '../src/entry-server'
 import { productMeta, postMeta, caseStudyMeta } from '../src/utils/seo'
 
 const esc = (s: string) =>
@@ -82,22 +84,23 @@ async function collectPages(env: Record<string, string>): Promise<PageHead[]> {
 /**
  * index.html with the page's own head, the same values useSeo() sets in the browser. Crawlers that do not run
  * JavaScript (WhatsApp/LinkedIn/Facebook previews, AI crawlers) see the right page instead of the home page.
+ * `indexable` is false on staging, whose own noindex tag must stay the only robots tag.
  */
-export function renderHead(html: string, p: PageHead, withUrl = true): string {
+export function renderHead(html: string, p: PageHead, indexable = true): string {
   const url = SITE_URL + p.loc
   const description = p.description || SITE_DESCRIPTION
   const image = p.image || DEFAULT_SHARE_IMAGE
   const tags = [
     `<title>${esc(p.title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
-    withUrl && `<link rel="canonical" href="${esc(url)}" />`,
-    withUrl && `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    indexable && `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
     `<meta property="og:site_name" content="${esc(SITE_NAME)}" />`,
     `<meta property="og:locale" content="id_ID" />`,
     `<meta property="og:type" content="${p.type || 'website'}" />`,
     `<meta property="og:title" content="${esc(p.title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
-    withUrl && `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
@@ -112,6 +115,22 @@ export function renderHead(html: string, p: PageHead, withUrl = true): string {
   const end = html.indexOf('<!--/seo-->')
   if (start < 0 || end < 0) throw new Error('index.html: <!--seo--> ... <!--/seo--> markers not found')
   return html.slice(0, start) + `<!--seo-->\n    ${tags}\n    ` + html.slice(end)
+}
+
+// "<" escaped, so content can never close the script tag
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
+
+/** The page's own content and structured data in the HTML, plus the Sanity data the browser app starts from. */
+export function renderBody(html: string, path: string, page: RenderedPage): string {
+  const root = '<div id="app"></div>'
+  if (!html.includes(root)) throw new Error(`index.html: ${root} not found`)
+  const jsonLd = Object.entries(page.jsonLd)
+    .map(([key, value]) => `<script type="application/ld+json" data-jsonld="${esc(key)}">${json(value)}</script>\n  `)
+    .join('')
+  // Replacer functions: "$&" and the like in the content must stay as they are
+  return html
+    .replace(root, () => `<div id="app">${page.html}</div>\n    <script type="application/json" id="page-data" data-path="${esc(path)}">${json(page.data)}</script>`)
+    .replace('</head>', () => `${jsonLd}</head>`)
 }
 
 /** llms.txt (llmstxt.org): what the site is and its pages, for AI assistants and crawlers. Built from the sitemap pages. */
@@ -138,32 +157,58 @@ export function renderLlmsTxt(pages: PageHead[]): string {
 /** Where the host finds a page's own HTML: /blog/x is served from blog/x.html, the home page from index.html. */
 export const htmlFileFor = (loc: string) => (loc === '/' ? 'index.html' : `${loc.slice(1)}.html`)
 
+/** The empty app, for addresses that have no file of their own (see Caddyfile). It names no canonical address. */
+export const SHELL_FILE = '_app.html'
+
 /**
- * At build time: writes dist/sitemap.xml (static pages + active products, articles and case studies, lastmod
- * from Sanity _updatedAt) and one HTML file per page with that page's head. If Sanity cannot be reached the
- * static pages are still written and the build continues. Skipped for noindex (staging) builds.
- * dist/index.html stays the fallback for unknown addresses, so it gets no canonical link.
+ * At build time: one complete HTML file per page (head, structured data and content, rendered with
+ * src/entry-server.ts), dist/_app.html for every other address, and dist/sitemap.xml + llms.txt (static pages +
+ * active products, articles and case studies, lastmod from Sanity _updatedAt). If Sanity cannot be reached the static
+ * pages are still written and the build continues; a page that cannot be rendered keeps its head and an empty body,
+ * which the browser fills in. Staging (`noindex`) gets the same pages but no sitemap.
  */
-export function sitemapPlugin(skip: boolean): Plugin {
+export function sitemapPlugin(noindex: boolean): Plugin {
   let outDir = 'dist'
+  let root = ''
+  let ssr = false
   let env: Record<string, string> = {}
   return {
     name: 'fortu-sitemap',
     apply: 'build',
     configResolved(config) {
-      outDir = resolve(config.root, config.build.outDir)
-      env = { ...loadEnv(config.mode, config.root, 'VITE_'), ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('VITE_')) as [string, string][]) }
+      root = config.root
+      ssr = !!config.build.ssr
+      outDir = resolve(root, config.build.outDir)
+      env = { ...loadEnv(config.mode, root, 'VITE_'), ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('VITE_')) as [string, string][]) }
     },
     async closeBundle() {
-      if (skip) return
+      if (ssr) return // the build started below
       const pages = await collectPages(env)
       const template = readFileSync(resolve(outDir, 'index.html'), 'utf8')
+      writeFileSync(resolve(outDir, SHELL_FILE), template)
+
+      const ssrDir = resolve(root, 'dist-ssr')
+      await build({ root, logLevel: 'warn', build: { ssr: 'src/entry-server.ts', outDir: ssrDir, copyPublicDir: false } })
+      const { renderPages } = (await import(pathToFileURL(resolve(ssrDir, 'entry-server.js')).href)) as typeof import('../src/entry-server')
+      const contents = await renderPages(pages.map((p) => p.loc))
+      rmSync(ssrDir, { recursive: true, force: true })
+      let rendered = 0
       for (const p of pages) {
+        let html = renderHead(template, p, !noindex)
+        const content = contents.get(p.loc)!
+        if (content instanceof Error) {
+          console.warn(`[prerender] ${p.loc} has no content in its HTML:`, content.message)
+        } else {
+          html = renderBody(html, p.loc, content)
+          rendered++
+        }
         const file = resolve(outDir, htmlFileFor(p.loc))
         mkdirSync(dirname(file), { recursive: true })
-        // index.html is also the fallback for unknown addresses, so it names no address of its own
-        writeFileSync(file, renderHead(template, p, p.loc !== '/'))
+        writeFileSync(file, html)
       }
+      console.log(`[prerender] wrote ${pages.length} pages, ${rendered} with their content`)
+      if (noindex) return
+
       const body = pages
         .map(
           (e) =>
@@ -177,7 +222,7 @@ export function sitemapPlugin(skip: boolean): Plugin {
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`,
       )
       writeFileSync(resolve(outDir, 'llms.txt'), renderLlmsTxt(pages))
-      console.log(`[sitemap] wrote ${pages.length} URLs and ${pages.length} page heads`)
+      console.log(`[sitemap] wrote ${pages.length} URLs`)
     },
   }
 }

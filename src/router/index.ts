@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 import { whenElement } from '@/utils/whenElement'
 import { prefetchHero } from '@/utils/heroPrefetch'
 
@@ -18,7 +18,7 @@ const RegionLanding = () => import('@/pages/RegionLanding.vue')
 const NotFound = () => import('@/pages/NotFound.vue')
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: import.meta.env.SSR ? createMemoryHistory() : createWebHistory(),
   routes: [
     {
       path: '/',
@@ -88,25 +88,26 @@ const router = createRouter({
       component: NotFound,
     },
   ],
-  scrollBehavior(to) {
+  scrollBehavior(to, from) {
     // /#portfolio etc.: wait for the (lazy) section, then glide to it
     if (to.hash) {
       return whenElement(to.hash).then((el) =>
         el ? { el: to.hash, top: 0, behavior: 'smooth' as const } : { top: 0 },
       )
     }
-    return { top: 0 }
+    // First page: its HTML is on screen before the app starts, so leave a visitor who already scrolled where they are
+    return from.matched.length ? { top: 0 } : false
   },
 })
 
 router.beforeEach((to) => {
-  prefetchHero(to.path)
+  if (!import.meta.env.SSR) prefetchHero(to.path)
 })
 
 // Meta Pixel counts the first load itself (index.html); count later in-app page changes too. Without consent the
 // pixel is revoked and sends nothing. The first navigation has no `from` route.
 router.afterEach((to, from) => {
-  if (from.matched.length && to.path !== from.path) (window as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'PageView')
+  if (!import.meta.env.SSR && from.matched.length && to.path !== from.path) (window as { fbq?: (...a: unknown[]) => void }).fbq?.('track', 'PageView')
 })
 
 export default router

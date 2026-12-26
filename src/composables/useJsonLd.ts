@@ -1,4 +1,5 @@
-import { watchEffect, onBeforeUnmount, toValue, type MaybeRefOrGetter } from 'vue'
+import { watchEffect, onBeforeUnmount, toValue, useSSRContext, type MaybeRefOrGetter } from 'vue'
+import type { PageContext } from '@/entry-server'
 
 type JsonLd = Record<string, unknown> | Record<string, unknown>[] | null | undefined
 
@@ -6,8 +7,15 @@ type JsonLd = Record<string, unknown> | Record<string, unknown>[] | null | undef
  * Injects <script type="application/ld+json"> into <head>. `key` identifies the block,
  * so it is replaced (not duplicated) when data changes and removed when the page unmounts.
  * Return null/undefined from the getter to emit nothing (e.g. while data is loading).
+ * During the build the block goes into the page's HTML instead (same `data-jsonld`, so the browser reuses it).
  */
 export function useJsonLd(key: string, data: MaybeRefOrGetter<JsonLd>) {
+  if (import.meta.env.SSR) {
+    const value = toValue(data)
+    if (value) useSSRContext<PageContext>()!.jsonLd[key] = value
+    return
+  }
+
   const selector = `script[type="application/ld+json"][data-jsonld="${key}"]`
 
   const remove = () => document.head.querySelector(selector)?.remove()

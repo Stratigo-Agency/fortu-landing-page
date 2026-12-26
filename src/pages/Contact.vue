@@ -301,17 +301,17 @@ import { getOffices, safeUrl, officeLabel, isListable, officeTitle } from '@/uti
 import OfficeMap from '@/components/OfficeMap.vue'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { useJsonLd } from '@/composables/useJsonLd'
+import { faqSchema } from '@/utils/structuredData'
 import { PAGE_SEO } from '@/config/pageSeo'
-import { ref, computed, onMounted } from 'vue'
-import { fetchSanity } from '@/sanity/fetch'
+import { ref, computed } from 'vue'
+import { useSanityQuery } from '@/composables/useSanityQuery'
 import { SITE_SETTINGS_QUERY, FAQ_QUERY, type SiteSettings, type FAQ } from '@/sanity/queries'
 import PageHero from '@/components/PageHero.vue'
 import CTA from '@/components/CTA.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
-const settings = ref<SiteSettings | null>(null)
-const faq = ref<FAQ | null>(null)
-const loading = ref(true)
-const faqLoading = ref(true)
+const { data: settings, loading } = useSanityQuery<SiteSettings | null>(SITE_SETTINGS_QUERY, { label: 'site settings' })
+const { data: faq, loading: faqLoading } = useSanityQuery<FAQ | null>(FAQ_QUERY, { label: 'FAQ' })
 const openFaqItems = ref<number[]>([])
 
 const { openChooser } = useContactChooser()
@@ -334,23 +334,8 @@ const toggleFaqItem = (index: number) => {
   }
 }
 
-onMounted(async () => {
-  try {
-    const [settingsData, faqData] = await Promise.all([
-      fetchSanity(SITE_SETTINGS_QUERY),
-      fetchSanity(FAQ_QUERY)
-    ])
-    settings.value = settingsData
-    faq.value = faqData
-  } catch (e) {
-    console.error('Failed to fetch data:', e)
-  } finally {
-    loading.value = false
-    faqLoading.value = false
-  }
-})
-
 usePageSeo('contact', PAGE_SEO['contact'])
+useJsonLd('faq', () => faqSchema(faq.value))
 </script>
 
 <style scoped>

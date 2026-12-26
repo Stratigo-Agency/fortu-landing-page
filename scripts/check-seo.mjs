@@ -35,15 +35,15 @@ const warnings = []
 const fail = (page, rule, detail) => errors.push({ page, rule, detail })
 const warn = (page, rule, detail) => warnings.push({ page, rule, detail })
 
-// ---------- static server for dist/ (like the real host: the file, else <path>.html, else index.html) ----------
+// ---------- static server for dist/ (like Caddyfile: the file, else <path>.html, else the empty app) ----------
 function rawFile(path) {
   for (const f of [join(DIST, path), join(DIST, path.replace(/\/+$/, '') + '.html')]) {
     if (f.startsWith(DIST) && existsSync(f) && !statSync(f).isDirectory()) return f
   }
-  return join(DIST, 'index.html')
+  return path === '/' ? join(DIST, 'index.html') : join(DIST, '_app.html')
 }
 
-// The head in the HTML file itself, what crawlers without JavaScript and link previews read
+// The HTML file itself, what crawlers without JavaScript and link previews read
 function rawHead(path) {
   const html = readFileSync(rawFile(path), 'utf8')
   const unesc = (s) => s?.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') ?? null
@@ -52,6 +52,10 @@ function rawHead(path) {
     title: unesc(html.match(/<title>([^<]*)<\/title>/)?.[1]),
     description: attr(/<meta name="description" content="([^"]*)"/),
     canonical: attr(/<link rel="canonical" href="([^"]*)"/),
+    h1: (html.match(/<h1[\s>]/g) || []).length,
+    ld: (html.match(/<script type="application\/ld\+json"/g) || []).length,
+    // addresses on this site the page links to, without query or #section
+    links: [...html.matchAll(/<a\b[^>]*?\shref="(\/[^"/][^"]*|\/)"/g)].map((m) => decodeURI(unesc(m[1]).replace(/[?#].*$/, '')) || '/'),
   }
 }
 
@@ -134,7 +138,7 @@ async function inspect(browser, base, path, isNotFound = false) {
 
   const raw = rawHead(path)
   if (isNotFound) {
-    if (raw.canonical) fail(name, 'not-found', 'the fallback index.html must not have a canonical link')
+    if (raw.canonical) fail(name, 'not-found', 'the fallback _app.html must not have a canonical link')
     if (!noindex) fail(name, 'not-found', 'unknown addresses must be noindex')
     if (d.canonical) fail(name, 'not-found', 'the not-found page must not have a canonical link')
     return d
@@ -150,11 +154,13 @@ async function inspect(browser, base, path, isNotFound = false) {
   else if (d.canonical !== expected) fail(name, 'canonical', `canonical ${d.canonical} differs from the page address ${expected}`)
   // Raw HTML must say what the rendered page says (scripts/sitemap-plugin.ts writes it at build time)
   if (!allowNoindex) {
-    // index.html doubles as the fallback for unknown addresses, so the home page gets its canonical from the app
-    for (const key of path === '/' ? ['title', 'description'] : ['title', 'description', 'canonical']) {
+    for (const key of ['title', 'description', 'canonical']) {
       if (raw[key] !== d[key]) fail(name, 'raw-html', `${key} in the HTML file differs from the rendered page: "${raw[key]}" vs "${d[key]}"`)
     }
   }
+  // The content too: AI crawlers and link previews do not run JavaScript, and Google indexes it sooner
+  if (raw.h1 !== 1) fail(name, 'raw-html', `${raw.h1} H1 headings in the HTML file (must be exactly 1): is the page content prerendered?`)
+  if (raw.ld !== d.ld.length) fail(name, 'raw-html', `${raw.ld} structured-data blocks in the HTML file, ${d.ld.length} on the rendered page`)
   if (d.h1.length !== 1) fail(name, 'h1', `${d.h1.length} H1 headings (must be exactly 1)${d.h1.length ? ': ' + d.h1.map((t) => `"${t.slice(0, 40)}"`).join(', ') : ''}`)
   if (d.noAlt.length) fail(name, 'alt', `${d.noAlt.length} image(s) without an alt attribute (use alt="" only for decoration): ${d.noAlt.slice(0, 3).join(' | ')}`)
   const generic = d.genericAlt.filter((a) => GENERIC_ALT.test(a.trim()))
@@ -199,11 +205,29 @@ const base = `http://127.0.0.1:${server.address().port}`
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox'] })
 const results = []
 try {
-  for (const p of paths) results.push({ p, d: await inspect(browser, base, p) })
+  // A few pages at a time; results keep the sitemap order
+  const queue = paths.map((p, i) => ({ p, i }))
+  await Promise.all(
+    Array.from({ length: 5 }, async () => {
+      for (let job; (job = queue.shift()); ) results[job.i] = { p: job.p, d: await inspect(browser, base, job.p) }
+    }),
+  )
   await inspect(browser, base, '/halaman-yang-tidak-ada-cek-seo', true)
 } finally {
   await browser.close()
   server.close()
+}
+
+// links between pages: none to an address that does not exist, no page that nothing links to
+if (sitemap.length) {
+  const linked = new Set()
+  for (const { p } of results) {
+    for (const to of new Set(rawHead(p).links)) {
+      if (to !== p) linked.add(to)
+      if (!paths.includes(encodeURI(to)) && rawFile(to).endsWith('_app.html')) fail(p, 'links', `links to ${to}, which does not exist`)
+    }
+  }
+  for (const p of paths) if (!linked.has(decodeURI(p))) fail(p, 'links', 'no other page links here, so visitors and Google can hardly find it')
 }
 
 // duplicates across pages

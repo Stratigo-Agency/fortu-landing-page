@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { htmlFileFor, renderHead } from './sitemap-plugin'
+import { htmlFileFor, renderBody, renderHead } from './sitemap-plugin'
 
 const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 
@@ -22,12 +22,30 @@ describe('renderHead', () => {
     expect(html).toContain('/src/main.ts')
   })
 
-  it('names no address and sets no robots for the home/fallback file', () => {
-    const home = renderHead(template, { loc: '/', title: 'Home' }, false)
-    expect(home).not.toContain('rel="canonical"')
-    expect(home).not.toContain('og:url')
-    expect(home).not.toContain('name="robots"')
+  it('adds no robots tag of its own on staging', () => {
+    const staging = renderHead(template, { loc: '/', title: 'Home' }, false)
+    expect(staging).toContain('<link rel="canonical" href="https://fortu.co.id/" />')
+    expect(staging).not.toContain('name="robots"')
   })
+
+  it('index.html itself, the page for unknown addresses, names no address', () => {
+    expect(template).not.toContain('rel="canonical"')
+    expect(template).not.toContain('og:url')
+  })
+})
+
+it('renderBody writes the content as it is and cannot be broken out of', () => {
+  const html = renderBody(template, '/blog/x', {
+    html: '<h1>Rp$& $1</h1>',
+    data: { q: '</script><script>alert(1)</script>' },
+    jsonLd: { a: { '@type': 'Thing', name: '</script>' } },
+  })
+  expect(html).toContain('<div id="app"><h1>Rp$& $1</h1></div>')
+  expect(html).toContain('id="page-data" data-path="/blog/x"')
+  expect(html).not.toContain('<script>alert(1)')
+  const data = html.match(/id="page-data"[^>]*>([^<]*)</)![1]
+  expect(JSON.parse(data).q).toBe('</script><script>alert(1)</script>')
+  expect(html.match(/data-jsonld="a">([^<]*)</)![1]).toContain('Thing')
 })
 
 it('htmlFileFor maps a page address to the file the host serves', () => {
