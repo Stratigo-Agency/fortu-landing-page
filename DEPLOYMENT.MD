@@ -140,9 +140,31 @@ accepts the form from fortu.co.id, www.fortu.co.id and `fortu-landing-page-stagi
 `WA_LEAD_ORIGINS` overrides the list). To test against the staging CRM from `npm run dev`, set
 `WA_LEAD_ALLOW_LOCALHOST=true` on the staging CRM.
 
-Analytics (GA4 `G-0BP7NTVTPH`, Meta Pixel; both only after cookie consent): each phone or email click, and each sent lead form, sends
-`go_to_whatsapp` / `click_phone` / `click_email` plus GA4's `generate_lead` (`method`, `lead_source`, `whatsapp_line`);
-WhatsApp clicks also send the Pixel `Contact` event. Mark `generate_lead` as a Key event in GA4 (Admin → Events).
+### Analytics (GA4 `G-0BP7NTVTPH`, Meta Pixel `1676430123516270`)
+
+The Google tag is in `index.html`; there is no Tag Manager container. GA4 only counts on `fortu.co.id`. Our own events
+wait for the cookie choice: "Terima" sends them, "Tolak" drops them.
+
+| Event | When | Useful parameters |
+|---|---|---|
+| `view_product` | a product page is opened | `product_name`, `product_slug` |
+| `click_contact_sales` | a sales chat button is pressed | `button_location` |
+| `lead_form_open` | the lead form opens | `button_location`, `product_name` |
+| `generate_lead` | **one per lead**: form sent, or a phone / email / plain WhatsApp link clicked | `method`, `lead_source`, `wilayah`, `product_name`, `product_interest`, `lead_recorded` (`no`: the CRM did not save it) |
+| `go_to_whatsapp` | WhatsApp is really opened, once per form | `button_location`, `wilayah`, `product_name` |
+| `click_phone`, `click_email` | a phone or email link is clicked | `button_location` |
+
+The funnel is `view_product` → `lead_form_open` → `generate_lead` → `go_to_whatsapp`. Before this change
+`generate_lead` and `go_to_whatsapp` were sent both on sending the form and on opening WhatsApp, so older numbers are up
+to twice too high.
+
+In GA4 (Admin): `generate_lead` is the Key event for a lead, and a parameter only shows in reports once it is a custom
+dimension (event scope).
+
+Signage screens that show the site, and colleagues: open `https://fortu.co.id/?cookies=tolak` once on that device (on a
+screen: use it as the website address). It declines cookies there, so the visits do not become visitors in GA4.
+
+`npm run build && npm run check:analytics` tests all of this without sending anything to Google, Meta or the CRM.
 
 ---
 
