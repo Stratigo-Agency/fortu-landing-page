@@ -25,6 +25,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Build (indexable) and check SEO
         run: CHROME_PATH="$(which google-chrome)" npm run check:seo:full
+      - name: Check what the site sends to Google Analytics
+        run: CHROME_PATH="$(which google-chrome)" npm run check:analytics
       - name: Check the web server (Caddyfile) - redirects, 404s, headers
         run: |
           docker run -d --name web -p 8080:8080 -e PORT=8080 -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/dist:/app/dist:ro" caddy:2.11-alpine

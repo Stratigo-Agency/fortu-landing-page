@@ -1,41 +1,53 @@
 /**
- * Composable for Google Analytics event tracking
- * Respects cookie consent - only tracks if consent is granted
+ * Google Analytics events and Meta Pixel events, only with cookie consent. Until the visitor answers the banner the
+ * events wait in memory: "Terima" sends them, "Tolak" or leaving the page drops them.
  */
+let waiting: (() => void)[] = []
+
+/** Called by CookieBanner.vue once the visitor has answered. */
+export function settleWaitingEvents(accepted: boolean): void {
+  const events = waiting
+  waiting = []
+  if (accepted) events.forEach((send) => send())
+}
+
+const consent = (): string | null => {
+  try {
+    return localStorage.getItem('fortu_cookie_consent')
+  } catch {
+    return 'declined' // storage blocked: the answer cannot be read, so nothing is sent
+  }
+}
+
+const sendOrWait = (send: () => void) => {
+  const answer = consent()
+  if (answer === 'accepted') send()
+  else if (!answer) waiting.push(send)
+}
 
 export const useAnalytics = () => {
-  const hasConsent = (): boolean => {
-    const consent = localStorage.getItem('fortu_cookie_consent')
-    return consent === 'accepted'
-  }
-
   const trackEvent = (eventName: string, eventParams?: Record<string, any>) => {
-    // Only track if consent is granted and gtag is available
-    if (!hasConsent() || !(window as any).gtag) {
-      return
-    }
-
-    try {
-      ;(window as any).gtag('event', eventName, eventParams || {})
-    } catch (error) {
-      console.error('Failed to track analytics event:', error)
-    }
+    // An event that waits may be sent from a later page, so it takes its own page along
+    const page = consent() ? {} : { page_location: window.location.href, page_title: document.title }
+    sendOrWait(() => {
+      try {
+        ;(window as any).gtag?.('event', eventName, { ...page, ...eventParams })
+      } catch (error) {
+        console.error('Failed to track analytics event:', error)
+      }
+    })
   }
 
   /** Meta Pixel standard event (e.g. 'Contact'). Same consent rule as GA. */
   const trackPixel = (eventName: string, eventParams?: Record<string, any>) => {
-    if (!hasConsent() || !(window as any).fbq) return
-    try {
-      ;(window as any).fbq('track', eventName, eventParams || {})
-    } catch (error) {
-      console.error('Failed to track pixel event:', error)
-    }
+    sendOrWait(() => {
+      try {
+        ;(window as any).fbq?.('track', eventName, eventParams || {})
+      } catch (error) {
+        console.error('Failed to track pixel event:', error)
+      }
+    })
   }
 
-  return {
-    trackEvent,
-    trackPixel,
-    hasConsent,
-  }
+  return { trackEvent, trackPixel }
 }
-

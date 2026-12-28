@@ -38,10 +38,12 @@
             </p>
             <a
               ref="chatLinkEl"
+              data-lead-chat
               :href="chatUrl"
               :target="coarsePointer ? undefined : '_blank'"
               rel="noopener"
               class="mt-6 w-full flex items-center justify-center gap-2 rounded-full bg-fortu-dark text-fortu-off-white h-12 font-medium hover:opacity-90 transition-opacity"
+              @click="trackChatOpened"
             >
               Buka WhatsApp
             </a>
@@ -235,6 +237,8 @@ const number = ref('')
 const inApp = typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent)
 const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 let submissionId = ''
+let leadLine = 'unknown'
+let chatOpened = false
 let previouslyFocused: HTMLElement | null = null
 
 const close = () => {
@@ -272,28 +276,19 @@ async function submit() {
   }
 
   rememberContact(values)
-  const line = body.line || 'unknown'
-  const common = {
-    button_location: state.source,
-    page_path: route.path,
-    whatsapp_line: line,
-    wilayah: values.wilayah || 'none',
-    ...(state.productName ? { product_name: state.productName } : {}),
-  }
-  trackEvent('go_to_whatsapp', { ...common, whatsapp_number: `team:${line}`, link_type: 'crm_lead_form' })
+  leadLine = body.line || 'unknown'
   // GA4 recommended lead event (Key event): now one per filled form, with whether the CRM saved it
   trackEvent('generate_lead', {
     method: 'whatsapp',
     lead_source: state.source,
     page_path: route.path,
-    whatsapp_line: line,
+    whatsapp_line: leadLine,
     lead_recorded: result.ok ? 'yes' : 'no',
     wilayah: values.wilayah || 'none',
     ...(values.interest ? { product_interest: values.interest } : {}),
     ...(state.productName ? { product_name: state.productName } : {}),
   })
   trackPixel('Lead', { content_name: state.productName || state.source })
-  trackPixel('Contact', { content_name: state.productName || state.source })
 
   const url = result.ok ? result.url : result.fallbackUrl
   // The chat is not opened for them: a redirect that fails (Instagram's browser, a blocked tab) would leave a lead in
@@ -304,6 +299,22 @@ async function submit() {
   submitting.value = false
   await nextTick()
   chatLinkEl.value?.focus()
+}
+
+/** "Buka WhatsApp": the visitor really goes to the chat. Counted once per form, however often it is pressed. */
+function trackChatOpened() {
+  if (chatOpened) return
+  chatOpened = true
+  trackEvent('go_to_whatsapp', {
+    button_location: state.source,
+    page_path: route.path,
+    whatsapp_line: leadLine,
+    whatsapp_number: `team:${leadLine}`,
+    link_type: 'crm_lead_form',
+    wilayah: values.wilayah || 'none',
+    ...(state.productName ? { product_name: state.productName } : {}),
+  })
+  trackPixel('Contact', { content_name: state.productName || state.source })
 }
 
 async function copyMessage() {
@@ -343,6 +354,7 @@ watch(
     submissionId = newSubmissionId() // one per opening: a double submit is one lead in the CRM
     errors.value = {}
     chatUrl.value = ''
+    chatOpened = false
     copied.value = false
     const saved = savedContact()
     hadSaved.value = !!(saved.name || saved.phone)

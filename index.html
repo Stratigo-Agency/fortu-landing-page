@@ -24,6 +24,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <!--/seo-->
 
+    <script>
+      // fortu.co.id/?cookies=tolak: declines cookies for good on this device, without the banner. For our own signage
+      // screens that show the site, and for colleagues, so they are not counted as visitors.
+      try { if (/[?&]cookies=tolak(&|$)/.test(location.search)) localStorage.setItem('fortu_cookie_consent', 'declined'); } catch (e) {}
+      // Test copies of the site (staging, localhost) never reach the real GA4 property
+      if (!/(^|\.)fortu\.co\.id$/.test(location.hostname)) window['ga-disable-G-0BP7NTVTPH'] = true;
+    </script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-0BP7NTVTPH"></script>
     <script>
       window.dataLayer = window.dataLayer || [];

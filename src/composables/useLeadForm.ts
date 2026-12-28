@@ -42,7 +42,8 @@ export function useLeadGate() {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const anchor = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
     const href = anchor?.getAttribute('href') || ''
-    if (!anchor || !isCrmWhatsAppLink(href)) return
+    // The form's own "Buka WhatsApp" is a tracked link too when the CRM did not answer: let it open
+    if (!anchor || anchor.hasAttribute('data-lead-chat') || !isCrmWhatsAppLink(href)) return
     e.preventDefault()
 
     const source =

@@ -42,6 +42,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
+import { settleWaitingEvents } from '@/composables/useAnalytics'
 
 const COOKIE_CONSENT_KEY = 'fortu_cookie_consent'
 const showBanner = ref(false)
@@ -85,12 +86,10 @@ const acceptCookies = () => {
       'ad_user_data': 'granted',
       'ad_personalization': 'granted'
     })
-    
-    // Send a pageview event
-    (window as any).gtag('event', 'page_view', {
-      page_path: window.location.pathname,
-    })
+    // No page_view here, it could count this page twice: 13-27 Dec 2026 none was sent on accept, and GA4 still had the
+    // landing page of all 45 new visitors.
   }
+  settleWaitingEvents(true)
 }
 
 const declineCookies = () => {
@@ -107,6 +106,7 @@ const declineCookies = () => {
       'ad_personalization': 'denied'
     })
   }
+  settleWaitingEvents(false)
 }
 
 onMounted(() => {
