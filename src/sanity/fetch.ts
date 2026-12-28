@@ -5,7 +5,8 @@ import { client } from '@/sanity/client'
  *
  * Identical requests are shared for the lifetime of the page: the site settings, for example, are
  * needed by the header, hero, footer and contact dialog, and are now fetched once instead of five
- * times. A failed request is not cached, so the next caller retries.
+ * times. A failed request is not cached, so the next caller retries; until then the page keeps the content it was
+ * built with, instead of turning into "not found" (and noindex) because Sanity is down for a moment.
  */
 const cache = new Map<string, Promise<unknown>>()
 
@@ -36,9 +37,13 @@ export function fetchSanity<T = any>(query: string, params: Record<string, unkno
       if (known !== undefined && JSON.stringify(known) === JSON.stringify(fresh)) return known as T
       answers.set(key, fresh)
       return fresh
+    }).catch((e) => {
+      cache.delete(key)
+      if (!answers.has(key)) throw e
+      console.warn('Sanity cannot be reached, keeping the known content:', e)
+      return answers.get(key) as T
     })
     cache.set(key, hit)
-    hit.catch(() => cache.delete(key))
   }
   return hit
 }
