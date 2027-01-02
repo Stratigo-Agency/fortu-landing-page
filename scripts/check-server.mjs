@@ -31,11 +31,32 @@ const redirects = async (path, to, host) => {
 const canonical = (body) => body.match(/<link rel="canonical" href="([^"]*)"/)?.[1]
 const cache = (r) => r.headers['cache-control'] || ''
 
+// News summaries merged into one page per event (Caddyfile)
+const MERGED = {
+  '/blog/bisnis-fortu-digital-allprint-expo-2026': [
+    'navigasi-fortu-digital-tawarkan-signage-dan-videotron-di-allprint-expo-2026',
+    'cnn-indonesia-fortu-digital-ajak-pengusaha-percetakan-beralih-ke-signage-videotron',
+    'patroli-hukum-fortu-digital-buka-skema-kemitraan-layar-digital',
+    'patroli-hukum-indonesia-fortu-digital-tawarkan-kemitraan-layar-digital',
+    'idn-times-4-alasan-pengusaha-digital-printing-lirik-digital-signage-videotron',
+    'kompasiana-dari-cetak-ke-layar-digital',
+    'cnbc-fortu-digital-gaet-pengusaha-digital-printing',
+    'bisnis-market-fortu-digital-incar-pengusaha-digital-printing',
+    'zona-utara-fortu-digital-jalin-kemitraan-dengan-pengusaha-digital-printing',
+  ],
+  '/blog/fortu-digital-sorot-peluang-segmen-event-liputan-media': [
+    'kompas-idmc-2026-layar-interaktif-4k-fortu-digital',
+    'cnbc-idmc-2026-gandeng-fortu-digital-layar-4k',
+    'teknologi-id-ifp-4k-idmc-2026',
+    'bisnis-bos-fortu-digital-pasar-teknologi-visual-event',
+  ],
+}
+
 const home = await get('/')
 const asset = home.body.match(/\/assets\/[^"]+\.js/)?.[0]
 
 await Promise.all([
-  ...['/', '/blog', '/products', '/studi-kasus', '/bali'].map(async (p) => {
+  ...['/', '/blog', '/products', '/studi-kasus', '/bali', ...Object.keys(MERGED)].map(async (p) => {
     const r = await get(p)
     expect(`${p} is a page with its own canonical`, r.status === 200 && canonical(r.body) === 'https://fortu.co.id' + p, [r.status, canonical(r.body)])
     expect(`${p} has its content in the HTML`, /<h1/.test(r.body), r.body.length)
@@ -62,6 +83,7 @@ await Promise.all([
   redirects('/bali/videotron?gclid=1', '/bali?gclid=1'),
   redirects('/portfolio?gclid=1', '/studi-kasus?gclid=1'),
   redirects('/tentang', '/about'),
+  ...Object.entries(MERGED).flatMap(([to, old]) => old.map((slug) => redirects(`/blog/${slug}?utm_source=x`, `${to}?utm_source=x`))),
   // Never to another site
   ...['//evil.example/', '/\\evil.example/', '//evil.example/x.html'].map(async (p) => {
     const r = await get(p)
