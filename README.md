@@ -35,6 +35,7 @@ Every public page needs:
 - An **alt text** on every image that carries information (describe what is seen and name the product). Pure decoration uses `alt=""`.
 - Valid **structured data** (JSON-LD), with breadcrumbs on /about, /blog and /studi-kasus and every page under them.
 - Nothing wider than the screen on a phone (390px).
+- **Light images on a phone**: one `fetchpriority="high"` photo per page (the one at the top), with a `srcset`; logos and photos further down use `loading="lazy"`.
 - No accidental **noindex**: only the not-found page and staging builds may be hidden from Google.
 
 Where editors set these in Studio: "SEO: Halaman" (one document per static page), the SEO fields inside each product,

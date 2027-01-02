@@ -24,6 +24,8 @@ const H1_KEYWORD = { pages: ['/about', '/blog', '/studi-kasus'], words: /digital
 // Pages that sit under another one: every one of them shows Google where it belongs
 const NEEDS_BREADCRUMB = /^\/(about|blog|studi-kasus)(\/|$)/
 const PHONE = { width: 390, height: 844 }
+// These two open with a video; its still is one file for every screen, because a <video poster> cannot have a srcset
+const VIDEO_HERO = ['/', '/bali']
 const GENERIC_ALT = /^(image|images|gambar|photo|foto|picture|product image( \d+)?|use case image|slide image)$/i
 
 const CHROME_CANDIDATES = [
@@ -60,6 +62,7 @@ function rawHead(path) {
     ogImage: attr(/<meta property="og:image" content="([^"]*)"/),
     h1: (html.match(/<h1[\s>]/g) || []).length,
     ld: (html.match(/<script type="application\/ld\+json"/g) || []).length,
+    images: html.match(/<img\b[^>]*>/g) || [],
     // addresses on this site the page links to, without query or #section
     links: [...html.matchAll(/<a\b[^>]*?\shref="(\/[^"/][^"]*|\/)"/g)].map((m) => decodeURI(unesc(m[1]).replace(/[?#].*$/, '')) || '/'),
   }
@@ -173,6 +176,17 @@ async function inspect(browser, base, path, isNotFound = false) {
   if (d.h1.length !== 1) fail(name, 'h1', `${d.h1.length} H1 headings (must be exactly 1)${d.h1.length ? ': ' + d.h1.map((t) => `"${t.slice(0, 40)}"`).join(', ') : ''}`)
   if (H1_KEYWORD.pages.includes(path) && !H1_KEYWORD.words.test(d.h1[0] || '')) warn(name, 'h1', `H1 "${d.h1[0]}" does not name what we sell (digital signage, videotron): change it in Sanity, "Hero Produk, Tentang, Kontak"`)
   if (d.phoneWidth > PHONE.width) fail(name, 'phone', `page is ${d.phoneWidth}px wide on a ${PHONE.width}px phone`)
+  // Speed on a phone: the photo at the top goes first, in the phone's own size, and nothing far below it gets in the way
+  const first = raw.images.filter((i) => i.includes('fetchpriority="high"')).length
+  // The home page has a second one: the first photo of the product slider
+  if (first > (path === '/' ? 2 : 1)) fail(name, 'images', `${first} photos marked fetchpriority="high" (only the one at the top may be)`)
+  const now = raw.images.filter((i) => i.includes('cdn.sanity.io') && !i.includes('loading="lazy"'))
+  if (!VIDEO_HERO.includes(path)) {
+    if (now.length > 2) fail(name, 'images', `${now.length} photos load at once (add loading="lazy" to those further down)`)
+    if (now.some((i) => !i.includes('srcset='))) fail(name, 'images', 'a photo at the top has no srcset, so phones download the desktop size')
+  }
+  const logos = raw.images.filter((i) => i.includes('src="/clients/') && !i.includes('loading="lazy"'))
+  if (logos.length > 1) fail(name, 'images', `${logos.length} client logos load before they are on screen (add loading="lazy")`)
   if (d.noAlt.length) fail(name, 'alt', `${d.noAlt.length} image(s) without an alt attribute (use alt="" only for decoration): ${d.noAlt.slice(0, 3).join(' | ')}`)
   const generic = d.genericAlt.filter((a) => GENERIC_ALT.test(a.trim()))
   if (generic.length) fail(name, 'alt', `generic alt text: ${[...new Set(generic)].join(', ')}`)

@@ -19,9 +19,9 @@
     <!-- Background Image (fallback) -->
     <img
       v-else-if="heroImage"
-      :src="heroImage.src"
-      :srcset="heroImage.srcset"
       sizes="100vw"
+      :srcset="heroImage.srcset"
+      :src="heroImage.src"
       :alt="pageHero.backgroundImage?.alt || pageHero.title"
       fetchpriority="high"
       decoding="async"

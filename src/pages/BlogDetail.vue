@@ -29,6 +29,8 @@
         class="absolute inset-0 overflow-hidden"
       >
         <img
+          sizes="100vw"
+          :srcset="coverSrcset"
           :src="coverImageUrl"
           :alt="post.coverImage?.alt || post.title"
           width="1920"
@@ -172,7 +174,7 @@
 </template>
 
 <script setup lang="ts">
-import { focalStyle, ogImageUrl } from '@/utils/image'
+import { focalStyle, ogImageUrl, responsiveImage } from '@/utils/image'
 import { categoryLabel, formatDate, postCoverUrl } from '@/utils/blog'
 import { useSeo } from '@/composables/useSeo'
 import { postMeta } from '@/utils/seo'
@@ -204,6 +206,7 @@ const loading = ref(!known)
 const error = ref<string | null>(null)
 
 const coverImageUrl = computed(() => (post.value ? postCoverUrl(post.value, 1920) : null))
+const coverSrcset = computed(() => responsiveImage(post.value?.coverImage, [960, 1280, 1920])?.srcset)
 
 const sourceLink = computed(() => {
   const u = post.value?.sourceUrl

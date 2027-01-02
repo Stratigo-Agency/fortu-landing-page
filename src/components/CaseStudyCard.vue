@@ -6,20 +6,20 @@
     @click="onClick"
   >
     <div ref="mediaRef" class="relative overflow-hidden rounded-2xl bg-fortu-dark aspect-[4/5]">
-      <!-- Project photo (published studies) -->
+      <!-- Project photo (published studies). loading comes before src: Safari starts the download as soon as src is set -->
       <img
         v-if="cover"
+        loading="lazy"
         :src="cover"
         :alt="study.coverImage?.alt || ''"
         width="800"
         height="1000"
-        loading="lazy"
         decoding="async"
         class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         :style="focalStyle(study.coverImage)"
       />
       <span v-if="cover && logo" class="absolute top-4 left-4 flex h-14 items-center rounded-xl bg-white px-4 shadow-sm">
-        <img :src="logo" alt="" width="160" height="56" class="h-9 w-auto max-w-[9rem] object-contain" />
+        <img loading="lazy" :src="logo" alt="" width="160" height="56" decoding="async" class="h-9 w-auto max-w-[9rem] object-contain" />
       </span>
 
       <!-- Logo tile (no photo yet) -->
@@ -29,11 +29,11 @@
         </span>
         <img
           v-if="logo"
+          loading="lazy"
           :src="logo"
           alt=""
           width="240"
           height="150"
-          loading="lazy"
           decoding="async"
           class="max-h-[34%] max-w-[72%] w-auto object-contain"
         />
