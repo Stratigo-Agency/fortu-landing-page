@@ -1,6 +1,6 @@
 import { SITE_URL, SITE_NAME } from '@/config/seo'
 import type { SiteSettings, Product, BlogPost, FAQ, Office, CaseStudy } from '@/sanity/queries'
-import { getOffices } from '@/utils/offices'
+import { getOffices, internationalPhone } from '@/utils/offices'
 
 export const ORG_ID = `${SITE_URL}/#organization`
 
@@ -14,6 +14,16 @@ export const localBusinessId = (slug: string) => `${SITE_URL}/#localbusiness-${s
 
 export const abs = (path: string) => `${SITE_URL}${path}`
 
+const postalAddress = (office?: Office) =>
+  office?.address
+    ? compact({
+        '@type': 'PostalAddress',
+        streetAddress: office.address.replace(/\s+/g, ' ').trim(),
+        addressLocality: office.city || undefined,
+        addressCountry: 'ID',
+      })
+    : undefined
+
 /** Organization + WebSite + LocalBusiness, built only from Site Settings data. */
 /** `withOffices`: add one LocalBusiness per office (only worth repeating on the home and contact pages). */
 export function organizationGraph(s: SiteSettings | null, withOffices = true) {
@@ -21,7 +31,9 @@ export function organizationGraph(s: SiteSettings | null, withOffices = true) {
   const sameAs = Object.values(s.socialMedia || {})
     .filter((u): u is string => typeof u === 'string' && /^https?:\/\//.test(u))
     .map((u) => u.split('?')[0]) // drop tracking parameters
-  const phone = s.phone?.trim()
+  const phone = internationalPhone(s.phone)
+  const offices = getOffices(s)
+  const headOffice = offices.find((o) => o.city.trim().toLowerCase() === 'jakarta') ?? offices[0]
   // Navy lockup: Google shows the logo on a white background
   const logo = s.logo?.asset?.url || `${SITE_URL}/logo-navy.png`
   const organization = compact({
@@ -31,7 +43,8 @@ export function organizationGraph(s: SiteSettings | null, withOffices = true) {
     url: SITE_URL + '/',
     logo,
     email: s.email,
-    telephone: phone,
+    telephone: phone || internationalPhone(headOffice?.phone),
+    address: postalAddress(headOffice),
     sameAs: sameAs.length ? sameAs : undefined,
     contactPoint: phone || s.email
       ? [compact({ '@type': 'ContactPoint', contactType: 'sales', telephone: phone, email: s.email, areaServed: 'ID', availableLanguage: ['id', 'en'] })]
@@ -47,7 +60,7 @@ export function organizationGraph(s: SiteSettings | null, withOffices = true) {
   }
   const graph: Record<string, unknown>[] = [organization, website]
   if (withOffices) {
-    getOffices(s).forEach((office, i) => {
+    offices.forEach((office, i) => {
       graph.push(localBusiness(office, i, s, { sameAs, logo, phone }))
     })
   }
@@ -78,16 +91,9 @@ function localBusiness(
     name: office.name || s.companyName || SITE_NAME,
     url: SITE_URL + '/',
     image: shared.logo,
-    telephone: office.phone || shared.phone,
+    telephone: internationalPhone(office.phone) || shared.phone,
     email: s.email,
-    address: office.address
-      ? compact({
-          '@type': 'PostalAddress',
-          streetAddress: office.address.replace(/\s+/g, ' ').trim(),
-          addressLocality: office.city || undefined,
-          addressCountry: 'ID',
-        })
-      : undefined,
+    address: postalAddress(office),
     geo: hasGeo
       ? { '@type': 'GeoCoordinates', latitude: office.latitude, longitude: office.longitude }
       : undefined,
@@ -170,7 +176,8 @@ export function blogPostingSchema(p: BlogPost | null, imageUrl?: string) {
     headline: p.title,
     description: p.seoDescription || p.excerpt || undefined,
     image: imageUrl ? [imageUrl] : undefined,
-    datePublished: p.publishedAt,
+    // For coverage `publishedAt` is the day the media published; our summary came later
+    datePublished: (coverage && p.createdAt) || p.publishedAt,
     dateModified: p.updatedAt || p.publishedAt,
     author: p.author && p.author.trim().toLowerCase() !== SITE_NAME.toLowerCase() ? { '@type': 'Person', name: p.author } : US,
     publisher: US,
@@ -200,6 +207,7 @@ export function caseStudySchema(c: CaseStudy | null, imageUrl?: string) {
     description: c.seoDescription || c.summary || undefined,
     image: imageUrl ? [imageUrl] : undefined,
     about: { '@type': 'Organization', name: c.clientName },
+    datePublished: c.createdAt,
     dateModified: c.updatedAt,
     author: US,
     publisher: US,

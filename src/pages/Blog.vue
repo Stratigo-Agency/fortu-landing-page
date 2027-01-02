@@ -158,6 +158,8 @@ import { useSectionCopy } from '@/composables/useSectionCopy'
 import { useSanityQuery } from '@/composables/useSanityQuery'
 import { focalStyle } from '@/utils/image'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { useJsonLd } from '@/composables/useJsonLd'
+import { breadcrumbs } from '@/utils/structuredData'
 import { PAGE_SEO } from '@/config/pageSeo'
 import { formatDate, displayDate, postLabel, postCoverUrl } from '@/utils/blog'
 import { ref, computed } from 'vue'
@@ -202,6 +204,7 @@ const coverImageUrl = (post: BlogPostListItem) => postCoverUrl(post, 1200)
 
 
 usePageSeo('blog', PAGE_SEO['blog'])
+useJsonLd('breadcrumb', breadcrumbs([{ name: 'Beranda', path: '/' }, { name: 'Blog', path: '/blog' }]))
 </script>
 
 <style scoped>

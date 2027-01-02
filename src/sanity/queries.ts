@@ -968,6 +968,7 @@ export interface BlogPost extends BlogPostListItem {
   seoDescription?: string
   shareImage?: SanityImage
   noIndex?: boolean
+  createdAt?: string
   updatedAt?: string
   sourceUrl?: string
   sourceAuthor?: string
@@ -1046,6 +1047,7 @@ export const BLOG_POST_BY_SLUG_QUERY = defineQuery(/* groq */ `
       crop
     },
     noIndex,
+    "createdAt": _createdAt,
     "updatedAt": _updatedAt
   }
 `)
@@ -1199,6 +1201,7 @@ export interface CaseStudy extends CaseStudyListItem {
   seoDescription?: string
   shareImage?: SanityImage
   noIndex?: boolean
+  createdAt?: string
   updatedAt?: string
 }
 
@@ -1267,6 +1270,7 @@ export const CASE_STUDY_BY_SLUG_QUERY = defineQuery(/* groq */ `
       crop
     },
     noIndex,
+    "createdAt": _createdAt,
     "updatedAt": _updatedAt
   }
 `)

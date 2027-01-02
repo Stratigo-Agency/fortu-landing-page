@@ -6,7 +6,7 @@
 export const SECTION_COPY_DEFAULTS = {
   clientsEyebrow: 'Klien kami',
   clientsHeading: 'Dipercaya oleh institusi dan perusahaan di Indonesia',
-  portfolioEyebrow: 'Portofolio',
+  portfolioEyebrow: 'Studi Kasus',
   portfolioHeading: 'Kreativitas tanpa Batas',
   portfolioDescription: 'Sebagian klien dan proyek Fortu Digital. Pilih klien untuk membaca studi kasusnya.',
   portfolioAllLink: 'Lihat semua studi kasus',

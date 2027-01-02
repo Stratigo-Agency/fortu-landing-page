@@ -25,6 +25,8 @@
 import { useSanityQuery } from '@/composables/useSanityQuery'
 import { CASE_STUDIES_QUERY, type CaseStudyListItem } from '@/sanity/queries'
 import { usePageSeo } from '@/composables/usePageSeo'
+import { useJsonLd } from '@/composables/useJsonLd'
+import { breadcrumbs } from '@/utils/structuredData'
 import { PAGE_SEO } from '@/config/pageSeo'
 import PageHero from '@/components/PageHero.vue'
 import CaseStudyCard from '@/components/CaseStudyCard.vue'
@@ -35,5 +37,6 @@ const { data: studies, loading } = useSanityQuery<CaseStudyListItem[]>(CASE_STUD
 
 
 usePageSeo('case-studies', PAGE_SEO['case-studies'])
+useJsonLd('breadcrumb', breadcrumbs([{ name: 'Beranda', path: '/' }, { name: 'Studi Kasus', path: '/studi-kasus' }]))
 
 </script>

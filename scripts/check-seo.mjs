@@ -19,6 +19,11 @@ const DIST = resolve(process.cwd(), 'dist')
 const allowNoindex = process.argv.includes('--allow-noindex')
 const MAX_TITLE = 60
 const MAX_DESC = 160
+// The H1 of these pages comes from Sanity ("Hero Halaman"), so a missing keyword is a warning, not a failed build
+const H1_KEYWORD = { pages: ['/about', '/blog', '/studi-kasus'], words: /digital signage|videotron/i }
+// Pages that sit under another one: every one of them shows Google where it belongs
+const NEEDS_BREADCRUMB = /^\/(about|blog|studi-kasus)(\/|$)/
+const PHONE = { width: 390, height: 844 }
 const GENERIC_ALT = /^(image|images|gambar|photo|foto|picture|product image( \d+)?|use case image|slide image)$/i
 
 const CHROME_CANDIDATES = [
@@ -52,6 +57,7 @@ function rawHead(path) {
     title: unesc(html.match(/<title>([^<]*)<\/title>/)?.[1]),
     description: attr(/<meta name="description" content="([^"]*)"/),
     canonical: attr(/<link rel="canonical" href="([^"]*)"/),
+    ogImage: attr(/<meta property="og:image" content="([^"]*)"/),
     h1: (html.match(/<h1[\s>]/g) || []).length,
     ld: (html.match(/<script type="application\/ld\+json"/g) || []).length,
     // addresses on this site the page links to, without query or #section
@@ -132,6 +138,9 @@ async function inspect(browser, base, path, isNotFound = false) {
       ld,
     }
   })
+  // Google indexes the phone version: nothing may make it wider than the screen
+  await page.setViewport(PHONE)
+  d.phoneWidth = await page.evaluate(() => document.documentElement.scrollWidth)
   await page.close()
   const name = path || '/'
   const noindex = /noindex/i.test(d.robots || '')
@@ -154,7 +163,7 @@ async function inspect(browser, base, path, isNotFound = false) {
   else if (d.canonical !== expected) fail(name, 'canonical', `canonical ${d.canonical} differs from the page address ${expected}`)
   // Raw HTML must say what the rendered page says (scripts/sitemap-plugin.ts writes it at build time)
   if (!allowNoindex) {
-    for (const key of ['title', 'description', 'canonical']) {
+    for (const key of ['title', 'description', 'canonical', 'ogImage']) {
       if (raw[key] !== d[key]) fail(name, 'raw-html', `${key} in the HTML file differs from the rendered page: "${raw[key]}" vs "${d[key]}"`)
     }
   }
@@ -162,12 +171,15 @@ async function inspect(browser, base, path, isNotFound = false) {
   if (raw.h1 !== 1) fail(name, 'raw-html', `${raw.h1} H1 headings in the HTML file (must be exactly 1): is the page content prerendered?`)
   if (raw.ld !== d.ld.length) fail(name, 'raw-html', `${raw.ld} structured-data blocks in the HTML file, ${d.ld.length} on the rendered page`)
   if (d.h1.length !== 1) fail(name, 'h1', `${d.h1.length} H1 headings (must be exactly 1)${d.h1.length ? ': ' + d.h1.map((t) => `"${t.slice(0, 40)}"`).join(', ') : ''}`)
+  if (H1_KEYWORD.pages.includes(path) && !H1_KEYWORD.words.test(d.h1[0] || '')) warn(name, 'h1', `H1 "${d.h1[0]}" does not name what we sell (digital signage, videotron): change it in Sanity, "Hero Halaman"`)
+  if (d.phoneWidth > PHONE.width) fail(name, 'phone', `page is ${d.phoneWidth}px wide on a ${PHONE.width}px phone`)
   if (d.noAlt.length) fail(name, 'alt', `${d.noAlt.length} image(s) without an alt attribute (use alt="" only for decoration): ${d.noAlt.slice(0, 3).join(' | ')}`)
   const generic = d.genericAlt.filter((a) => GENERIC_ALT.test(a.trim()))
   if (generic.length) fail(name, 'alt', `generic alt text: ${[...new Set(generic)].join(', ')}`)
   if (noindex && !allowNoindex) fail(name, 'noindex', 'page is marked noindex but is a public page')
   if (!d.ogTitle) warn(name, 'social', 'og:title missing')
   if (d.ogImage && /\/logo\.png$/.test(d.ogImage)) warn(name, 'social', 'share image is the default logo (add a 1200x630 image)')
+  if (NEEDS_BREADCRUMB.test(path) && !d.ld.some((j) => j.json?.['@type'] === 'BreadcrumbList')) fail(name, 'structured-data', 'BreadcrumbList is missing')
   for (const j of d.ld) {
     if (!j.ok) { fail(name, 'structured-data', `invalid JSON-LD: ${j.err}`); continue }
     const nodes = j.json['@graph'] || [j.json]

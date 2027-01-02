@@ -23,7 +23,7 @@ export default defineType({
     {...text('clientsEyebrow', 'Logo klien: label kecil', 'Teks kecil di atas judul. Bawaan: "Klien kami".'), group: 'home'},
     {...text('clientsHeading', 'Logo klien: judul', 'Bawaan: "Dipercaya oleh institusi dan perusahaan di Indonesia".'), group: 'home'},
     // Beranda: portofolio / studi kasus
-    {...text('portfolioEyebrow', 'Portofolio: label kecil', 'Bawaan: "Portofolio".'), group: 'home'},
+    {...text('portfolioEyebrow', 'Portofolio: label kecil', 'Bawaan: "Studi Kasus".'), group: 'home'},
     {...text('portfolioHeading', 'Portofolio: judul', 'Bawaan: "Kreativitas tanpa Batas".'), group: 'home'},
     {...text('portfolioDescription', 'Portofolio: kalimat pengantar', 'Bawaan: "Sebagian klien dan proyek Fortu Digital. Pilih klien untuk membaca studi kasusnya."', 2), group: 'home'},
     {...text('portfolioAllLink', 'Portofolio: teks tautan semua studi kasus', 'Bawaan: "Lihat semua studi kasus".'), group: 'home'},

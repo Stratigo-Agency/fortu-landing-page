@@ -72,7 +72,7 @@ const toggleCategory = (id: string) => {
   openId.value = openId.value === id ? null : id
 }
 
-// "Portfolio": glide to that section of the home page, also when already on it
+// A link with a hash: glide to that section of the home page, also when already on it
 const goTo = async (link: NavLink) => {
   closeMenu()
   if (link.hash) await router.push({ path: link.to, hash: link.hash, force: true })

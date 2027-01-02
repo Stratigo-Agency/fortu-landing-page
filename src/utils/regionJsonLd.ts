@@ -1,6 +1,7 @@
 import { SITE_NAME } from '@/config/seo'
 import type { Office } from '@/sanity/queries'
 import type { RegionPage } from '@/content/regions/bali'
+import { internationalPhone } from '@/utils/offices'
 import { breadcrumbs, localBusinessId, ORG_ID } from '@/utils/structuredData'
 
 const AREA_SERVED = ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur']
@@ -35,7 +36,7 @@ export function regionJsonLd(page: RegionPage, office: Office | undefined): Reco
       // the same node organizationGraph emits for the Bali office, so there is one Denpasar office entity
       '@id': localBusinessId('bali'),
       name: office.name || `${SITE_NAME} Bali`,
-      ...(office.phone ? { telephone: office.phone } : {}),
+      ...(office.phone ? { telephone: internationalPhone(office.phone) } : {}),
       ...(street
         ? {
             address: {
