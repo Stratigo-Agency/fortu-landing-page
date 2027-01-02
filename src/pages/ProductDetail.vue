@@ -92,6 +92,9 @@
       </div>
     </section>
 
+    <!-- Clients that use this product; two on a phone, where the cards stand under each other -->
+    <CaseStudyRow class="max-sm:[&_li:nth-child(n+3)]:hidden" :title="`Studi kasus ${product.name}`" :studies="studies" />
+
     <!-- Product Recommendations -->
     <ProductRecommendation
       :current-product-id="product._id"
@@ -112,8 +115,11 @@ import { breadcrumbs, productSchema } from '@/utils/structuredData'
 import { ref, computed, onMounted, toRaw, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchSanity, peekSanity } from '@/sanity/fetch'
-import { PRODUCT_BY_SLUG_QUERY, type Product, type ProductVariant } from '@/sanity/queries'
+import { CASE_STUDIES_QUERY, PRODUCT_BY_SLUG_QUERY, type CaseStudyListItem, type Product, type ProductVariant } from '@/sanity/queries'
+import { useSanityQuery } from '@/composables/useSanityQuery'
+import { studiesWithProduct } from '@/utils/related'
 import Button from '@/reusables/Button.vue'
+import CaseStudyRow from '@/components/CaseStudyRow.vue'
 import CompareIcon from '@/components/CompareIcon.vue'
 import ImageCarousel from '@/components/ImageCarousel.vue'
 import ProductHero from '@/components/productDetail/ProductHero.vue'
@@ -131,6 +137,9 @@ const product = ref<Product | null>(known ?? null)
 const loading = ref(!known)
 const error = ref<string | null>(null)
 const selectedVariant = ref<ProductVariant | null>(firstVariant(known))
+
+const { data: allStudies } = useSanityQuery<CaseStudyListItem[]>(CASE_STUDIES_QUERY, { initial: [], label: 'case studies' })
+const studies = computed(() => (product.value ? studiesWithProduct(allStudies.value, product.value.name) : []))
 
 const carouselImages = computed(() => {
   const images: { url: string; alt?: string }[] = []

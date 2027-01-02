@@ -1052,30 +1052,6 @@ export const BLOG_POST_BY_SLUG_QUERY = defineQuery(/* groq */ `
   }
 `)
 
-export const RELATED_BLOG_POSTS_QUERY = defineQuery(/* groq */ `
-  *[_type == "blogPost" && isActive == true && _id != $currentId] | order(publishedAt desc) [0...3] {
-    _id,
-    title,
-    slug,
-    excerpt,
-    author,
-    publishedAt,
-    category,
-    isMediaCoverage,
-    sourceName,
-    sourcePublishedAt,
-    coverImage {
-      asset-> {
-        _id,
-        url
-      },
-      hotspot,
-      crop,
-      alt
-    }
-  }
-`)
-
 // Per-page SEO overrides (document type "pageSeo", one per page key)
 export interface PageSeo {
   page: string
@@ -1105,6 +1081,7 @@ export const PAGE_SEO_QUERY = defineQuery(/* groq */ `
 // Header menu: which products exist and are live (the menu structure itself is in config/nav.ts)
 export interface NavProduct {
   slug: string
+  name?: string
   status?: string
   /** Switched off in Studio: hide it from the menu too */
   hidden?: boolean
@@ -1113,6 +1090,7 @@ export interface NavProduct {
 export const NAV_PRODUCTS_QUERY = defineQuery(/* groq */ `
   *[_type == "product" && status in ["active", "coming_soon"] && defined(slug.current)] {
     "slug": slug.current,
+    name,
     status,
     "hidden": showOnSite == false
   }

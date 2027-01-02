@@ -80,7 +80,7 @@
 
     <!-- Body -->
     <div class="max-w-3xl mx-auto px-4 md:px-8 py-16 md:py-24">
-      <PortableText v-if="post.body && post.body.length" :blocks="post.body" />
+      <PortableText v-if="body.length" :blocks="body" />
 
       <!-- Tags -->
       <div v-if="post.tags && post.tags.length" class="mt-12 pt-8 border-t border-fortu-light flex flex-wrap gap-2">
@@ -183,11 +183,15 @@ import { breadcrumbs, blogPostingSchema } from '@/utils/structuredData'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { fetchSanity, peekSanity } from '@/sanity/fetch'
+import { useSanityQuery } from '@/composables/useSanityQuery'
+import { linkMentions, liveProductLinks, pickPosts } from '@/utils/related'
 import {
   BLOG_POST_BY_SLUG_QUERY,
-  RELATED_BLOG_POSTS_QUERY,
+  BLOG_POSTS_QUERY,
+  NAV_PRODUCTS_QUERY,
   type BlogPost,
   type BlogPostListItem,
+  type NavProduct,
 } from '@/sanity/queries'
 import Button from '@/reusables/Button.vue'
 import CTA from '@/components/CTA.vue'
@@ -199,9 +203,11 @@ const slugOf = () => String(route.params.slug)
 // First render: the article is already there on a page rendered by the build (or one opened before)
 const known = peekSanity<BlogPost | null>(BLOG_POST_BY_SLUG_QUERY, { slug: slugOf() })
 const post = ref<BlogPost | null>(known ?? null)
-const relatedPosts = ref<BlogPostListItem[]>(
-  (known && peekSanity<BlogPostListItem[]>(RELATED_BLOG_POSTS_QUERY, { currentId: known._id })) || [],
-)
+const allPosts = ref<BlogPostListItem[]>((known && peekSanity<BlogPostListItem[]>(BLOG_POSTS_QUERY)) || [])
+const relatedPosts = computed(() => (post.value ? pickPosts(allPosts.value, post.value) : []))
+// Products named in the text lead to their own page
+const { data: navProducts } = useSanityQuery<NavProduct[]>(NAV_PRODUCTS_QUERY, { label: 'product links' })
+const body = computed(() => (post.value?.body ? linkMentions(post.value.body, liveProductLinks(navProducts.value)) : []))
 const loading = ref(!known)
 const error = ref<string | null>(null)
 
@@ -226,7 +232,6 @@ const fetchPost = async (slug: string) => {
   if (post.value?.slug.current !== slug) {
     loading.value = true
     post.value = null
-    relatedPosts.value = []
   }
   try {
     const data = (await fetchSanity(BLOG_POST_BY_SLUG_QUERY, { slug })) as BlogPost | null
@@ -236,9 +241,7 @@ const fetchPost = async (slug: string) => {
       return
     }
     post.value = data
-    relatedPosts.value = (await fetchSanity(RELATED_BLOG_POSTS_QUERY, {
-      currentId: data._id,
-    })) as BlogPostListItem[]
+    allPosts.value = await fetchSanity<BlogPostListItem[]>(BLOG_POSTS_QUERY)
   } catch (e) {
     console.error('Failed to fetch blog post:', e)
     error.value = 'Gagal memuat artikel.'

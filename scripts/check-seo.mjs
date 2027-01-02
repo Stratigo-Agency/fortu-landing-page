@@ -50,10 +50,12 @@ function rawFile(path) {
   return path === '/' ? join(DIST, 'index.html') : join(DIST, '_app.html')
 }
 
+const unesc = (s) => s?.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') ?? null
+const linksIn = (html) => [...html.matchAll(/<a\b[^>]*?\shref="(\/[^"/][^"]*|\/)"/g)].map((m) => decodeURI(unesc(m[1]).replace(/[?#].*$/, '')) || '/')
+
 // The HTML file itself, what crawlers without JavaScript and link previews read
 function rawHead(path) {
   const html = readFileSync(rawFile(path), 'utf8')
-  const unesc = (s) => s?.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') ?? null
   const attr = (re) => unesc(html.match(re)?.[1])
   return {
     title: unesc(html.match(/<title>([^<]*)<\/title>/)?.[1]),
@@ -64,7 +66,9 @@ function rawHead(path) {
     ld: (html.match(/<script type="application\/ld\+json"/g) || []).length,
     images: html.match(/<img\b[^>]*>/g) || [],
     // addresses on this site the page links to, without query or #section
-    links: [...html.matchAll(/<a\b[^>]*?\shref="(\/[^"/][^"]*|\/)"/g)].map((m) => decodeURI(unesc(m[1]).replace(/[?#].*$/, '')) || '/'),
+    links: linksIn(html),
+    // the "Produk" fact of a case study
+    products: html.match(/<dt[^>]*>Produk<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/)?.[1] ?? '',
   }
 }
 
@@ -254,6 +258,27 @@ if (sitemap.length) {
     }
   }
   for (const p of paths) if (!linked.has(decodeURI(p))) fail(p, 'links', 'no other page links here, so visitors and Google can hardly find it')
+
+  // Articles link to each other, and so do case studies: each one is linked from another one, not only from the list page
+  for (const list of ['/blog/', '/studi-kasus/']) {
+    const group = paths.filter((p) => p.startsWith(list))
+    const inGroup = new Set(group.flatMap((p) => rawHead(p).links.filter((to) => to !== decodeURI(p))))
+    if (group.length > 1) for (const p of group) if (!inGroup.has(decodeURI(p))) fail(p, 'links', `no other ${list} page links here (src/utils/related.ts)`)
+  }
+  // A case study and the products in it link to each other
+  for (const p of paths.filter((p) => p.startsWith('/studi-kasus/'))) {
+    const { products } = rawHead(p)
+    const unlinked = products.replace(/<a\b[\s\S]*?<\/a>|<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+    if (unlinked) warn(p, 'links', `"${unlinked}" has no product page: write the product name in Sanity exactly as on its own page`)
+    for (const to of linksIn(products)) {
+      if (!rawHead(encodeURI(to)).links.some((l) => l.startsWith('/studi-kasus/'))) fail(encodeURI(to), 'links', `no case study on this page, while ${p} uses this product`)
+    }
+  }
+  for (const p of paths.filter((p) => p.startsWith('/products/'))) {
+    for (const to of rawHead(p).links.filter((l) => l.startsWith('/studi-kasus/'))) {
+      if (!linksIn(rawHead(encodeURI(to)).products).includes(decodeURI(p))) fail(encodeURI(to), 'links', `does not link to ${p}, which shows this case study`)
+    }
+  }
 }
 
 // duplicates across pages
