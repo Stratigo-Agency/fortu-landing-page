@@ -36,6 +36,10 @@ Every public page needs:
 - Valid **structured data** (JSON-LD), with breadcrumbs on /about, /blog and /studi-kasus and every page under them.
 - Nothing wider than the screen on a phone (390px).
 - **Light images on a phone**: one `fetchpriority="high"` photo per page (the one at the top), with a `srcset`; logos and photos further down use `loading="lazy"`.
+- **Links between related pages**: a case study links to the products it uses, a product page shows the case studies that use it,
+  and every article and case study is linked from another one. This works by name: write a product in "Produk Fortu yang dipakai"
+  exactly like the product's own name (a name without a live page is a warning, not a failure). The first time an article names a
+  product, the name becomes a link by itself (`src/utils/related.ts`).
 - No accidental **noindex**: only the not-found page and staging builds may be hidden from Google.
 
 Where editors set these in Studio: "SEO: Halaman" (one document per static page), the SEO fields inside each product,

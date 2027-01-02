@@ -78,10 +78,17 @@
 
     <!-- Story -->
     <div class="mx-auto max-w-3xl px-4 md:px-8 py-14 md:py-20">
-      <dl v-if="facts.length" class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-6 pb-8 border-b border-fortu-light/60">
+      <dl v-if="facts.length || products.length" class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-6 pb-8 border-b border-fortu-light/60">
         <div v-for="f in facts" :key="f.label">
           <dt class="text-sm uppercase tracking-[0.18em] text-fortu-dark/60">{{ f.label }}</dt>
           <dd class="mt-1 text-lg font-medium text-fortu-dark">{{ f.value }}</dd>
+        </div>
+        <div v-if="products.length">
+          <dt class="text-sm uppercase tracking-[0.18em] text-fortu-dark/60">Produk</dt>
+          <!-- The padding makes a 44px target; the gap keeps two products from sharing one -->
+          <dd class="mt-1 flex flex-col gap-4 text-lg font-medium text-fortu-dark">
+            <component :is="p.href ? RouterLink : 'span'" v-for="p in products" :key="p.name" :to="p.href" :class="p.href && '-my-2 py-2 underline underline-offset-4'">{{ p.name }}</component>
+          </dd>
         </div>
       </dl>
 
@@ -121,19 +128,7 @@
     </section>
 
     <!-- More stories -->
-    <section v-if="others.length" class="bg-fortu-off-white py-16 md:py-24" aria-labelledby="more-stories-title">
-      <div class="mx-auto max-w-7xl px-4 md:px-16">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
-          <h2 id="more-stories-title" class="text-2xl md:text-3xl font-medium text-fortu-dark tracking-tight">{{ copy.caseStudyMoreHeading }}</h2>
-          <RouterLink to="/studi-kasus" class="inline-flex items-center gap-2 text-lg font-medium text-fortu-dark underline underline-offset-4">
-            {{ copy.portfolioAllLink }}
-          </RouterLink>
-        </div>
-        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 list-none">
-          <li v-for="o in others" :key="o._id"><CaseStudyCard :study="o" /></li>
-        </ul>
-      </div>
-    </section>
+    <CaseStudyRow :title="copy.caseStudyMoreHeading" :studies="others" />
   </article>
 </template>
 
@@ -143,7 +138,9 @@ import { focalStyle, ogImageUrl } from '@/utils/image'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { fetchSanity, peekSanity } from '@/sanity/fetch'
-import { CASE_STUDY_BY_SLUG_QUERY, CASE_STUDIES_QUERY, type CaseStudy, type CaseStudyListItem } from '@/sanity/queries'
+import { CASE_STUDY_BY_SLUG_QUERY, CASE_STUDIES_QUERY, NAV_PRODUCTS_QUERY, type CaseStudy, type CaseStudyListItem, type NavProduct } from '@/sanity/queries'
+import { useSanityQuery } from '@/composables/useSanityQuery'
+import { linkFor, liveProductLinks, pickStudies } from '@/utils/related'
 import { logoSrc, imageSrcset, imageUrl } from '@/utils/caseStudy'
 import { useSeo } from '@/composables/useSeo'
 import { caseStudyMeta } from '@/utils/seo'
@@ -151,22 +148,18 @@ import { useJsonLd } from '@/composables/useJsonLd'
 import { useContactChooser } from '@/composables/useContactChooser'
 import { breadcrumbs, caseStudySchema } from '@/utils/structuredData'
 import Button from '@/reusables/Button.vue'
-import CaseStudyCard from '@/components/CaseStudyCard.vue'
+import CaseStudyRow from '@/components/CaseStudyRow.vue'
 import SectionSkeleton from '@/reusables/SectionSkeleton.vue'
 
 const copy = useSectionCopy()
 
 const route = useRoute()
 const slugOf = () => String(route.params.slug)
-// Other published stories, for "Jelajahi studi kasus lainnya"
-const pickOthers = (all: CaseStudyListItem[], slug: string) =>
-  all.filter((c) => c.status === 'published' && c.slug.current !== slug).slice(0, 4)
 // First render: the story is already there on a page rendered by the build (or one opened before)
 const known = peekSanity<CaseStudy | null>(CASE_STUDY_BY_SLUG_QUERY, { slug: slugOf() })
 const study = ref<CaseStudy | null>(known ?? null)
-const others = ref<CaseStudyListItem[]>(
-  pickOthers((known && peekSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY)) || [], slugOf()),
-)
+const allStudies = ref<CaseStudyListItem[]>((known && peekSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY)) || [])
+const others = computed(() => (study.value ? pickStudies(allStudies.value, study.value) : []))
 const loading = ref(!known)
 const { openChooser } = useContactChooser()
 
@@ -202,8 +195,14 @@ const facts = computed(() => {
     { label: 'Industri', value: s.industry },
     { label: 'Lokasi', value: s.location },
     { label: 'Jenis proyek', value: s.projectType },
-    { label: 'Produk', value: s.productsUsed?.join(', ') },
   ].filter((f): f is { label: string; value: string } => !!f.value)
+})
+
+// Each product leads to its own page while that page is live (the menu asks the same question)
+const { data: navProducts } = useSanityQuery<NavProduct[]>(NAV_PRODUCTS_QUERY, { label: 'product links' })
+const products = computed(() => {
+  const links = liveProductLinks(navProducts.value)
+  return (study.value?.productsUsed || []).map((name) => ({ name, href: linkFor(links, name) }))
 })
 
 const story = computed(() => {
@@ -247,12 +246,11 @@ useJsonLd('breadcrumb', () =>
     : null,
 )
 
-const loadOthers = async (slug: string) => {
+const loadOthers = async () => {
   try {
-    others.value = pickOthers(await fetchSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY), slug)
+    allStudies.value = await fetchSanity<CaseStudyListItem[]>(CASE_STUDIES_QUERY)
   } catch (e) {
     console.error('Failed to fetch other case studies:', e)
-    others.value = []
   }
 }
 
@@ -266,7 +264,7 @@ const load = async (slug: string) => {
   } finally {
     loading.value = false
   }
-  if (study.value) loadOthers(slug)
+  if (study.value) loadOthers()
 }
 
 onMounted(() => load(slugOf()))
