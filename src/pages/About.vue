@@ -63,6 +63,8 @@
 
 <script setup lang="ts">
 import { usePageSeo } from '@/composables/usePageSeo'
+import { useJsonLd } from '@/composables/useJsonLd'
+import { breadcrumbs } from '@/utils/structuredData'
 import { PAGE_SEO } from '@/config/pageSeo'
 import { computed } from 'vue'
 import { useSanityQuery } from '@/composables/useSanityQuery'
@@ -94,6 +96,7 @@ const defaultContent = {
 }
 
 usePageSeo('about', PAGE_SEO['about'])
+useJsonLd('breadcrumb', breadcrumbs([{ name: 'Beranda', path: '/' }, { name: 'Tentang', path: '/about' }]))
 </script>
 
 <style scoped>

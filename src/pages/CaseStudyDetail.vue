@@ -135,7 +135,7 @@
 
 <script setup lang="ts">
 import { useSectionCopy } from '@/composables/useSectionCopy'
-import { focalStyle } from '@/utils/image'
+import { focalStyle, ogImageUrl } from '@/utils/image'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { fetchSanity, peekSanity } from '@/sanity/fetch'
@@ -219,9 +219,11 @@ const gallery = computed(() =>
 
 useSeo(() => {
   const s = study.value
+  // Same image as in the HTML written by the build (scripts/sitemap-plugin.ts)
+  const share = s?.shareImage?.asset ? s.shareImage : s?.coverImage
   return {
     ...(s ? caseStudyMeta(s) : { title: 'Studi Kasus | Fortu Digital' }),
-    image: imageUrl(s?.shareImage as never, 1200, 630) || cover.value || undefined,
+    image: (share?.asset && ogImageUrl(share)) || undefined,
     type: 'article',
     noindex: s?.noIndex === true || (!loading.value && !s),
   }

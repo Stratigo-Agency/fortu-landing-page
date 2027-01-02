@@ -116,6 +116,11 @@
               </RouterLink>
             </li>
             <li>
+              <RouterLink to="/studi-kasus" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
+                Studi Kasus
+              </RouterLink>
+            </li>
+            <li>
               <RouterLink to="/about" class="text-fortu-light hover:text-fortu-off-white transition-colors text-sm" @click="scrollToTop">
                 Tentang Kami
               </RouterLink>

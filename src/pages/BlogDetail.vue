@@ -97,7 +97,7 @@
         class="mt-12 p-6 md:p-8 rounded-2xl bg-white border border-fortu-light text-center"
       >
         <p class="text-sm text-fortu-medium mb-4">
-          Ringkasan ini ditulis ulang oleh tim Fortu Digital berdasarkan liputan
+          Ringkasan ini ditulis ulang oleh tim Fortu Digital<template v-if="post.createdAt"> pada {{ formatDate(post.createdAt) }}</template> berdasarkan liputan
           <span class="font-medium text-fortu-dark">{{ post.sourceName || 'media' }}</span>.
         </p>
         <a
@@ -210,8 +210,9 @@ const sourceLink = computed(() => {
   return post.value?.isMediaCoverage && u && /^https?:\/\//i.test(u) ? u : null
 })
 
+// Same image as in the HTML written by the build (scripts/sitemap-plugin.ts)
 const shareImageUrl = computed(() => {
-  const img = post.value?.shareImage
+  const img = post.value?.shareImage?.asset ? post.value.shareImage : post.value?.coverImage
   return img?.asset ? ogImageUrl(img) : null
 })
 
@@ -258,7 +259,7 @@ useSeo(() => {
   const p = post.value
   return {
     ...(p ? postMeta(p) : { title: 'Blog | Fortu Digital' }),
-    image: shareImageUrl.value ?? coverImageUrl.value ?? undefined,
+    image: shareImageUrl.value ?? undefined,
     type: 'article',
     noindex: p?.noIndex === true || (!!error.value && !p),
   }

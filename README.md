@@ -33,7 +33,8 @@ Every public page needs:
 - A **canonical** link in the form `https://fortu.co.id/...` equal to the page's own address.
 - Exactly **one H1** (the main heading), with the main keyword of the page in it. The rest are H2/H3 in order.
 - An **alt text** on every image that carries information (describe what is seen and name the product). Pure decoration uses `alt=""`.
-- Valid **structured data** (JSON-LD).
+- Valid **structured data** (JSON-LD), with breadcrumbs on /about, /blog and /studi-kasus and every page under them.
+- Nothing wider than the screen on a phone (390px).
 - No accidental **noindex**: only the not-found page and staging builds may be hidden from Google.
 
 Where editors set these in Studio: "SEO: Halaman" (one document per static page), the SEO fields inside each product,
@@ -44,7 +45,7 @@ article and case study, and the alt text field of every image. If a field is emp
 `scripts/check-seo.mjs` opens every page listed in the sitemap in headless Chrome and **fails** when a rule above is
 broken, naming the page. It also checks `sitemap.xml` (main pages listed, full addresses, no duplicates) and
 `robots.txt` (points to the sitemap, does not block the site), and that unknown addresses are noindex without a canonical.
-It also compares each page's HTML file with the rendered page (head, H1, structured data) and follows the links between
+It also compares each page's HTML file with the rendered page (head, share image, H1, structured data) and follows the links between
 pages: none may lead to an address that does not exist, and every page must be linked from another one.
 
 ## How pages are built and served

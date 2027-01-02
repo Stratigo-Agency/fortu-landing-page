@@ -49,6 +49,9 @@ const toInternationalDigits = (phone: string, country = '62') => {
   return digits.startsWith(country) ? digits : country + digits
 }
 
+/** +6289684073110: search engines want the country code in structured data. */
+export const internationalPhone = (phone?: string) => (phone?.trim() ? `+${toInternationalDigits(phone)}` : undefined)
+
 /**
  * How an office number is shown and opened. Whether it is a WhatsApp number comes from
  * Sanity (`phoneType`); it cannot be guessed from the digits, so anything not marked

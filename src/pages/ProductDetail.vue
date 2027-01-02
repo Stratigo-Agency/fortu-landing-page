@@ -274,7 +274,9 @@ onMounted(() => {
 const productImageUrl = computed(() => {
   const img = product.value?.shareImage?.asset
     ? product.value.shareImage
-    : product.value?.heroImage || product.value?.images?.[0]
+    : product.value?.heroImage?.asset
+      ? product.value.heroImage
+      : product.value?.images?.[0]
   return img?.asset ? ogImageUrl(img) ?? undefined : undefined
 })
 

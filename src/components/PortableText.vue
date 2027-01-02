@@ -104,7 +104,8 @@ const escapeAttr = (str: string) => escapeHtml(str).replace(/"/g, '&quot;')
 </script>
 
 <template>
-  <div class="portable-text">
+  <!-- break-words: a long address in the text must not make the page wider than a phone -->
+  <div class="portable-text break-words">
     <template v-for="(group, gIdx) in groups" :key="gIdx">
       <!-- Bullet / Number Lists -->
       <ul

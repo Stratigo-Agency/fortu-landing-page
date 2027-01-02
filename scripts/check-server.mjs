@@ -60,6 +60,8 @@ await Promise.all([
   redirects('/blog.html', '/blog'),
   redirects('/index.html', '/'),
   redirects('/bali/videotron?gclid=1', '/bali?gclid=1'),
+  redirects('/portfolio?gclid=1', '/studi-kasus?gclid=1'),
+  redirects('/tentang', '/about'),
   // Never to another site
   ...['//evil.example/', '/\\evil.example/', '//evil.example/x.html'].map(async (p) => {
     const r = await get(p)

@@ -53,6 +53,10 @@
 	@bali path /bali/smartboard /bali/digital-signage /bali/videotron
 	redir @bali /bali{http.request.uri.prefixed_query} 301
 
+	# Addresses people type from the menu names
+	redir /portfolio /studi-kasus{http.request.uri.prefixed_query} 301
+	redir /tentang /about{http.request.uri.prefixed_query} 301
+
 	# The home page by its file name: the matcher below only finds files, and "/" is a folder
 	rewrite / /index.html
 
