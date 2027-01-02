@@ -12,3 +12,7 @@ export const imageUrl = (img: SanityImage | undefined, w: number, h?: number) =>
     fit: h ? 'crop' : undefined,
     quality: IMAGE_CONFIG.quality + 10,
   })
+
+/** `srcset` with the same crop at several widths (ratio = width / height): a phone picks a small one. */
+export const imageSrcset = (img: SanityImage | undefined, widths: number[], ratio: number) =>
+  img?.asset ? widths.map((w) => `${imageUrl(img, w, Math.round(w / ratio))} ${w}w`).join(', ') : undefined

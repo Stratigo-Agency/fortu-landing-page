@@ -12,9 +12,12 @@
   <article v-else class="bg-white">
     <!-- Title block. A dark band keeps the transparent menu above it readable; the photo below straddles its edge. -->
     <header class="relative overflow-hidden bg-fortu-dark text-fortu-off-white pt-28 md:pt-36" :class="cover ? 'pb-28 md:pb-52' : 'pb-16 md:pb-24'">
-      <!-- The client's own photo behind the title (a gallery photo when there is one, so it is not the same as the main photo below) -->
+      <!-- The client's own photo behind the title (a gallery photo when there is one, so it is not the same as the main photo below).
+           On this page src comes last in every photo: Safari starts the download as soon as src is set, before it knows the smaller sizes -->
       <img
         v-if="headerImage"
+        sizes="100vw"
+        :srcset="headerImage.srcset"
         :src="headerImage.url"
         alt=""
         width="1920"
@@ -60,11 +63,12 @@
         style="view-transition-name: case-open"
       >
         <img
+          :sizes="portrait ? '(min-width: 576px) 544px, calc(100vw - 32px)' : '(min-width: 1152px) 1088px, (min-width: 768px) calc(100vw - 64px), calc((100vw - 32px) * 4 / 3)'"
+          :srcset="coverSrcset"
           :src="cover"
           :alt="study.coverImage?.alt || study.clientName"
           :width="portrait ? 1200 : 1600"
           :height="portrait ? 1500 : 900"
-          fetchpriority="high"
           decoding="async"
           class="w-full h-full object-cover"
           :style="focalStyle(study.coverImage)"
@@ -98,7 +102,7 @@
           <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none">
             <li v-for="(g, i) in gallery" :key="g._key || i">
               <figure>
-                <img :src="g.url" :alt="g.alt" width="1000" height="750" loading="lazy" decoding="async" class="w-full rounded-2xl object-cover aspect-[4/3]" />
+                <img loading="lazy" sizes="(min-width: 640px) 344px, calc(100vw - 32px)" :srcset="g.srcset" :src="g.url" :alt="g.alt" width="1000" height="750" decoding="async" class="w-full rounded-2xl object-cover aspect-[4/3]" />
                 <figcaption v-if="g.caption" class="mt-2 text-base text-fortu-dark/70">{{ g.caption }}</figcaption>
               </figure>
             </li>
@@ -140,7 +144,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { fetchSanity, peekSanity } from '@/sanity/fetch'
 import { CASE_STUDY_BY_SLUG_QUERY, CASE_STUDIES_QUERY, type CaseStudy, type CaseStudyListItem } from '@/sanity/queries'
-import { logoSrc, imageUrl } from '@/utils/caseStudy'
+import { logoSrc, imageSrcset, imageUrl } from '@/utils/caseStudy'
 import { useSeo } from '@/composables/useSeo'
 import { caseStudyMeta } from '@/utils/seo'
 import { useJsonLd } from '@/composables/useJsonLd'
@@ -180,12 +184,15 @@ const portrait = computed(() => {
   return !!m && Number(m[2]) > Number(m[1])
 })
 const cover = computed(() => (portrait.value ? imageUrl(study.value?.coverImage, 1200, 1500) : imageUrl(study.value?.coverImage, 1920, 1080)))
+const coverSrcset = computed(() =>
+  portrait.value ? imageSrcset(study.value?.coverImage, [800, 1200], 4 / 5) : imageSrcset(study.value?.coverImage, [960, 1440, 1920], 16 / 9),
+)
 
 // Header photo: the first gallery photo, else the main photo
 const headerImage = computed(() => {
   const source = study.value?.gallery?.[0] ?? study.value?.coverImage
   const url = imageUrl(source, 1920, 1080)
-  return source && url ? { url, source } : null
+  return source && url ? { url, srcset: imageSrcset(source, [960, 1280, 1920], 16 / 9), source } : null
 })
 
 const facts = computed(() => {
@@ -212,8 +219,8 @@ const story = computed(() => {
 
 const gallery = computed(() =>
   (study.value?.gallery || [])
-    .map((g) => ({ _key: g._key, url: imageUrl(g, 1000, 750), alt: g.alt || study.value?.clientName || '', caption: g.caption }))
-    .filter((g): g is { _key: string | undefined; url: string; alt: string; caption: string | undefined } => !!g.url),
+    .map((g) => ({ _key: g._key, url: imageUrl(g, 1000, 750), srcset: imageSrcset(g, [720, 1000], 4 / 3), alt: g.alt || study.value?.clientName || '', caption: g.caption }))
+    .filter((g): g is { _key: string | undefined; url: string; srcset: string | undefined; alt: string; caption: string | undefined } => !!g.url),
 )
 
 
