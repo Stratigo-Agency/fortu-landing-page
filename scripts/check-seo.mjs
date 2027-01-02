@@ -19,7 +19,7 @@ const DIST = resolve(process.cwd(), 'dist')
 const allowNoindex = process.argv.includes('--allow-noindex')
 const MAX_TITLE = 60
 const MAX_DESC = 160
-// The H1 of these pages comes from Sanity ("Hero Halaman"), so a missing keyword is a warning, not a failed build
+// The H1 of these pages comes from Sanity ("Hero Produk, Tentang, Kontak"), so a missing keyword is a warning, not a failed build
 const H1_KEYWORD = { pages: ['/about', '/blog', '/studi-kasus'], words: /digital signage|videotron/i }
 // Pages that sit under another one: every one of them shows Google where it belongs
 const NEEDS_BREADCRUMB = /^\/(about|blog|studi-kasus)(\/|$)/
@@ -171,7 +171,7 @@ async function inspect(browser, base, path, isNotFound = false) {
   if (raw.h1 !== 1) fail(name, 'raw-html', `${raw.h1} H1 headings in the HTML file (must be exactly 1): is the page content prerendered?`)
   if (raw.ld !== d.ld.length) fail(name, 'raw-html', `${raw.ld} structured-data blocks in the HTML file, ${d.ld.length} on the rendered page`)
   if (d.h1.length !== 1) fail(name, 'h1', `${d.h1.length} H1 headings (must be exactly 1)${d.h1.length ? ': ' + d.h1.map((t) => `"${t.slice(0, 40)}"`).join(', ') : ''}`)
-  if (H1_KEYWORD.pages.includes(path) && !H1_KEYWORD.words.test(d.h1[0] || '')) warn(name, 'h1', `H1 "${d.h1[0]}" does not name what we sell (digital signage, videotron): change it in Sanity, "Hero Halaman"`)
+  if (H1_KEYWORD.pages.includes(path) && !H1_KEYWORD.words.test(d.h1[0] || '')) warn(name, 'h1', `H1 "${d.h1[0]}" does not name what we sell (digital signage, videotron): change it in Sanity, "Hero Produk, Tentang, Kontak"`)
   if (d.phoneWidth > PHONE.width) fail(name, 'phone', `page is ${d.phoneWidth}px wide on a ${PHONE.width}px phone`)
   if (d.noAlt.length) fail(name, 'alt', `${d.noAlt.length} image(s) without an alt attribute (use alt="" only for decoration): ${d.noAlt.slice(0, 3).join(' | ')}`)
   const generic = d.genericAlt.filter((a) => GENERIC_ALT.test(a.trim()))
