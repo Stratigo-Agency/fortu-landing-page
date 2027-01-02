@@ -226,6 +226,9 @@ if (!chrome) {
 
 const sitemap = readSitemap()
 checkRobots()
+// An article that moved (Caddyfile) is still switched on in Sanity: Google would read its old address in the sitemap
+const caddy = readFileSync('Caddyfile', 'utf8').replace(/^\s*#.*$/gm, '').split(/\s+/)
+for (const l of sitemap) if (l !== SITE + '/' && caddy.includes(l.replace(SITE, ''))) warn(l.replace(SITE, ''), 'sitemap', 'Caddyfile redirects this address: switch the page off in Sanity, then deploy again')
 const paths = sitemap.length
   ? sitemap.map((l) => l.replace(SITE, '') || '/')
   : ['/', '/products', '/about', '/contact', '/blog', '/studi-kasus'] // staging build: no sitemap, check the main pages

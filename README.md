@@ -63,6 +63,9 @@ pages: none may lead to an address that does not exist, and every page must be l
 - **Writing components.** They also run in Node during the build. Load content with `useSanityQuery` (or `peekSanity` for
   the first render), and touch `window`, `document` or `localStorage` only in `onMounted` or event handlers. What depends
   on the visitor (screen size, consent, reduced motion) starts with one fixed value and changes in `onMounted`.
+- **Moving a page.** Add a 301 in `Caddyfile` and its test in `scripts/check-server.mjs`, deploy, then switch the old page off in
+  Sanity, deploy again, and see that the live `sitemap.xml` no longer lists it. `check:seo` warns while the sitemap still lists an
+  address that is redirected.
 - **Server rules** (redirects, 404, cache, security headers) are in `Caddyfile`, which Railway picks up by itself.
   `scripts/check-server.mjs` tests them; GitHub runs it against Caddy in Docker on every pull request.
 

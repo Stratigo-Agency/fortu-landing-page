@@ -53,6 +53,12 @@
 	@bali path /bali/smartboard /bali/digital-signage /bali/videotron
 	redir @bali /bali{http.request.uri.prefixed_query} 301
 
+	# News summaries were merged into one page per event (MAR-504). The merged pages must stay published in Sanity
+	@allprint path /blog/navigasi-fortu-digital-tawarkan-signage-dan-videotron-di-allprint-expo-2026 /blog/cnn-indonesia-fortu-digital-ajak-pengusaha-percetakan-beralih-ke-signage-videotron /blog/patroli-hukum-fortu-digital-buka-skema-kemitraan-layar-digital /blog/patroli-hukum-indonesia-fortu-digital-tawarkan-kemitraan-layar-digital /blog/idn-times-4-alasan-pengusaha-digital-printing-lirik-digital-signage-videotron /blog/kompasiana-dari-cetak-ke-layar-digital /blog/cnbc-fortu-digital-gaet-pengusaha-digital-printing /blog/bisnis-market-fortu-digital-incar-pengusaha-digital-printing /blog/zona-utara-fortu-digital-jalin-kemitraan-dengan-pengusaha-digital-printing
+	redir @allprint /blog/bisnis-fortu-digital-allprint-expo-2026{http.request.uri.prefixed_query} 301
+	@idmc path /blog/kompas-idmc-2026-layar-interaktif-4k-fortu-digital /blog/cnbc-idmc-2026-gandeng-fortu-digital-layar-4k /blog/teknologi-id-ifp-4k-idmc-2026 /blog/bisnis-bos-fortu-digital-pasar-teknologi-visual-event
+	redir @idmc /blog/fortu-digital-sorot-peluang-segmen-event-liputan-media{http.request.uri.prefixed_query} 301
+
 	# Addresses people type from the menu names
 	redir /portfolio /studi-kasus{http.request.uri.prefixed_query} 301
 	redir /tentang /about{http.request.uri.prefixed_query} 301
